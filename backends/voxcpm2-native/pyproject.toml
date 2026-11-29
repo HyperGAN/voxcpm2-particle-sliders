@@ -13,13 +13,20 @@ dependencies=[
  "hypergan @ git+https://github.com/HyperGAN/HyperGAN.git@5f368a3770cf5bdae0448995c9f76e29af8049f7",
  "safetensors>=0.8,<1","soundfile>=0.12,<1"]
 [project.optional-dependencies]
+merge = ["particle-slider-merging>=0.2,<1"]
 test=["pytest>=8,<10"]
 [project.scripts]
-voxcpm2-native="voxcpm2_native.cli:main"
+voxcpm2-native="voxcpm2_merge_cli:main"
+[project.entry-points."particle_sliders.merge_backends"]
+"voxcpm-2" = "voxcpm2_merge:merge"
+
 [project.entry-points."particle_sliders.response_backends"]
 voxcpm2_native="voxcpm2_native.factory:TRAINING"
 [project.entry-points."particle_sliders.inference_backends"]
 voxcpm2_native="voxcpm2_native.factory:INFERENCE"
+[tool.setuptools]
+py-modules=["voxcpm2_merge_cli"]
+package-dir={""="src"}
 [tool.setuptools.packages.find]
 where=["src"]
 [tool.setuptools.package-data]

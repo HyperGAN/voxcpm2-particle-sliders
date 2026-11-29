@@ -179,6 +179,37 @@ def test_missing_resume_cache_refuses_no_teacher_replay(tmp_path,monkeypatch,mod
     with pytest.raises(ValueError,match='original durable native teacher cache'):current.open_training(c,resume=saved)
 
 
+def test_merged_hndl_branches_render_on_one_tiny_waveform_runtime(tmp_path, monkeypatch, model_factory):
+    task = pytest.importorskip("particle_slider_merging.task")
+    from particle_sliders import inference
+    from voxcpm2_merge import merge
+    cfg = config(tmp_path)
+    install_tiny(monkeypatch, model_factory)
+    first, double = tmp_path / "first.pt", tmp_path / "double.pt"
+    with current.open_training(cfg) as training:
+        with torch.no_grad():
+            for branch in training.game.backend.slider.branches:
+                branch.lora_up.weight.fill_(.03125)
+        training.export_inference(first)
+        with torch.no_grad():
+            for branch in training.game.backend.slider.branches:
+                branch.lora_up.weight.mul_(2)
+        training.export_inference(double)
+
+    path = tmp_path / "blend.safetensors"
+    task.merge("voxcpm-2", [(first, -1.), (double, .5)], path, provider=merge)
+    monkeypatch.setattr(inference, "inference_backend", lambda _: current.INFERENCE)
+    options = {k:cfg.options[k] for k in ("model_dir", "revision", "device")}
+    request = dict(text="one two", frames=8, euler_steps=3)
+    with merge.open_inference(path, options=options, native_request=request) as session:
+        off = session.render(strength=0., seed=17, **request)
+        on = session.render(strength=1., seed=17, **request)
+        assert off.sample_rate == 48000 and off.waveform.shape == (1, 192)
+        torch.testing.assert_close(on.waveform, off.waveform, rtol=1e-5, atol=1e-6)
+    with open_inference(first, options=options, backend=current.INFERENCE, native_request=request) as leaf:
+        assert not torch.equal(leaf.render(strength=1., seed=17, **request).waveform, off.waveform)
+
+
 def test_interrupted_or_concurrent_capture_cannot_replay_teachers(tmp_path, monkeypatch):
     options = config(tmp_path).options
     path = Path(options['teacher_cache'])

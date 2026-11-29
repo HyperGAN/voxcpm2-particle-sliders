@@ -251,3 +251,21 @@ FDs, receipt and live checker. The bare console cannot supply that authority.
 CPU support is for tiny software fixtures; use the admitted CUDA API for the
 pretrained model. No automatic placement, CPU offload or permission bypass is
 provided.
+
+## Merge native waveform sliders
+
+Install the shared `particle-slider-merging` package alongside the native runtime.
+Use the core CLI to save a signed mix as one safetensors file.
+
+```sh
+particle-slider merge --model voxcpm-2 --slider voice-a.pt 1 --slider voice-b.pt -0.5 --out blend.safetensors
+voxcpm2-native render --artifact blend.safetensors --options options.json --request request.json --out merged.wav
+```
+
+For a pinned core with the original CLI, `python -m particle_slider_merging.task`
+accepts the same flags after `merge`. The sources must be compatible native
+lifecycle RAW exports. The merge retains the source particle banks and their
+HNDL projections. Their signed deltas add at each native input before the
+waveform is decoded. The waveform request's strength and per-frame schedule
+control the whole blend. CUDA rendering uses the native runtime's existing
+device admission.

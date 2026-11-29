@@ -208,3 +208,87 @@ def test_merged_hndl_branches_render_on_one_tiny_waveform_runtime(tmp_path, monk
         torch.testing.assert_close(on.waveform, off.waveform, rtol=1e-5, atol=1e-6)
     with open_inference(first, options=options, backend=current.INFERENCE, native_request=request) as leaf:
         assert not torch.equal(leaf.render(strength=1., seed=17, **request).waveform, off.waveform)
+
+
+def test_interrupted_or_concurrent_capture_cannot_replay_teachers(tmp_path, monkeypatch):
+    options = config(tmp_path).options
+    path = Path(options['teacher_cache'])
+    calls = []
+    monkeypatch.setattr(current.teacher_cache, 'read_manifest', lambda _: {'rows': [{'split': 'train'}] * 2})
+
+    def interrupted_capture(native, options, *, resume):
+        calls.append('native capture entered')
+        # A second worker races while the first is still rendering rows.
+        with pytest.raises(FileExistsError):
+            current.prepare_teachers(native, options, resume=False)
+        raise RuntimeError('native capture interrupted')
+
+    monkeypatch.setattr(current.teacher_cache, 'prepare', interrupted_capture)
+    with pytest.raises(RuntimeError, match='interrupted'):
+        current.prepare_teachers(None, options, resume=False)
+    with pytest.raises(FileExistsError):
+        current.prepare_teachers(None, options, resume=False)
+    assert calls == ['native capture entered']
+    assert not path.exists()
+    assert path.with_name(path.name + '.claim').is_file()
+
+
+def test_legacy_partial_refuses_before_new_teacher_forwards(tmp_path, monkeypatch):
+    options = config(tmp_path).options
+    path = Path(options['teacher_cache'])
+    partial = path.with_name(path.name + '.partial')
+    partial.write_bytes(b'incomplete original capture')
+    monkeypatch.setattr(current.teacher_cache, 'prepare', lambda *a, **k: pytest.fail('repeated teachers'))
+    with pytest.raises(FileExistsError, match='explicit recovery'):
+        current.prepare_teachers(None, options, resume=False)
+    assert partial.read_bytes() == b'incomplete original capture'
+
+def test_corrected_training_manifest_can_reuse_requested_cache_path(tmp_path, monkeypatch, model_factory):
+    c = config(tmp_path)
+    manifest = Path(c.options['training_file'])
+    path = Path(c.options['teacher_cache'])
+    reference = tmp_path / 'style.wav'
+    rows = [dict(id=name, split='train', text='one two', seed=seed, positive_reference=reference.name)
+            for name, seed in [('one', 11), ('two', 22)]]
+    read_manifest = current.teacher_cache.read_manifest
+    install_tiny(monkeypatch, model_factory)
+    monkeypatch.setattr(current.teacher_cache, 'read_manifest', read_manifest)
+
+    with monkeypatch.context() as guard:
+        guard.setattr(current, 'load_native', lambda *a: pytest.fail('loaded model for invalid capture'))
+        manifest.write_text('invalid JSON')
+        with pytest.raises(json.JSONDecodeError):
+            current.open_training(c)
+        manifest.write_text(json.dumps({'rows': rows}))
+        with pytest.raises(FileNotFoundError):
+            current.open_training(c)
+        reference.write_bytes(b'reference identity for tiny CPU fixture')
+        manifest.write_text(json.dumps({'rows': [rows[0], dict(rows[1], split='dev')]}))
+        with pytest.raises(ValueError, match='at least two'):
+            current.open_training(c)
+    assert not path.exists()
+    assert not path.with_name(path.name + '.claim').exists()
+    manifest.write_text(json.dumps({'rows': rows}))
+    with current.open_training(c) as session:
+        assert session.game.completed_steps == 0
+    assert path.is_file()
+    assert not path.with_name(path.name + '.claim').exists()
+
+def test_interrupted_native_forward_requires_recovery_on_public_retry(tmp_path, monkeypatch, model_factory):
+    c = config(tmp_path)
+    install_tiny(monkeypatch, model_factory)
+    original = VoxCPM2WaveBackend.prepare
+    calls = []
+
+    def interrupted(self, row):
+        original(self, row)
+        calls.append('finished native teacher pair')
+        raise RuntimeError('interruption after first pair')
+
+    monkeypatch.setattr(VoxCPM2WaveBackend, 'prepare', interrupted)
+    with pytest.raises(RuntimeError, match='after first pair'):
+        current.open_training(c)
+    monkeypatch.setattr(current, 'load_native', lambda *a: pytest.fail('retried interrupted native capture'))
+    with pytest.raises(FileExistsError, match='explicit recovery'):
+        current.open_training(c)
+    assert calls == ['finished native teacher pair']

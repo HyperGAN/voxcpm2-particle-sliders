@@ -177,3 +177,36 @@ def test_missing_resume_cache_refuses_no_teacher_replay(tmp_path,monkeypatch,mod
     Path(c.options['teacher_cache']).unlink()
     monkeypatch.setattr(VoxCPM2WaveBackend,'prepare',lambda *a,**k:pytest.fail('missing resume cache must not rerender'))
     with pytest.raises(ValueError,match='original durable native teacher cache'):current.open_training(c,resume=saved)
+
+
+def test_interrupted_or_concurrent_capture_cannot_replay_teachers(tmp_path, monkeypatch):
+    options = config(tmp_path).options
+    path = Path(options['teacher_cache'])
+    calls = []
+
+    def interrupted_capture(native, options, *, resume):
+        calls.append('native capture entered')
+        # A second worker races while the first is still rendering rows.
+        with pytest.raises(FileExistsError):
+            current.prepare_teachers(native, options, resume=False)
+        raise RuntimeError('native capture interrupted')
+
+    monkeypatch.setattr(current, 'prepare_frozen_teachers', interrupted_capture)
+    with pytest.raises(RuntimeError, match='interrupted'):
+        current.prepare_teachers(None, options, resume=False)
+    with pytest.raises(FileExistsError):
+        current.prepare_teachers(None, options, resume=False)
+    assert calls == ['native capture entered']
+    assert not path.exists()
+    assert path.with_name(path.name + '.claim').is_file()
+
+
+def test_legacy_partial_refuses_before_new_teacher_forwards(tmp_path, monkeypatch):
+    options = config(tmp_path).options
+    path = Path(options['teacher_cache'])
+    partial = path.with_name(path.name + '.partial')
+    partial.write_bytes(b'incomplete original capture')
+    monkeypatch.setattr(current, 'prepare_frozen_teachers', lambda *a, **k: pytest.fail('repeated teachers'))
+    with pytest.raises(FileExistsError, match='explicit recovery'):
+        current.prepare_teachers(None, options, resume=False)
+    assert partial.read_bytes() == b'incomplete original capture'

@@ -6,6 +6,11 @@ exports, scoped initialization and exact FULL continuation. HNDL graphs and
 builder checks are adapted from the MIT-licensed core source, with HNDL 0.10.0
 and HyperGAN pinned directly.
 
+A fresh native teacher capture creates a sibling `.claim` file before the first
+teacher forward. A completed cache takes priority for reuse and exact resume.
+If only a claim or a `.partial` file remains, inspect the interrupted capture
+before choosing whether to start a new attempt.
+
 To schedule RAW strength, include `frame_gains` in the native render request.
 Provide one gain for each declared `frames` patch. That patch uses the same
 effective strength for its adapted language and denoising forwards. Keep

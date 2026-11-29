@@ -1,6 +1,7 @@
 """Actual full-waveform response lifecycle; core owns all GAN/optimizer math."""
 from copy import deepcopy
 from pathlib import Path
+import os
 import torch
 from particle_sliders.inference import InferenceBackend,InferenceBinding,native_identity
 from particle_sliders.lifecycle import Binding,Capabilities,read_packet
@@ -11,7 +12,33 @@ from .contracts import (BACKEND,SOURCE_PROFILE,INITIALIZATION_POLICY,PROTOCOL,WE
 from .initialization import Construction,construction_for,initialize_owned,validate_receipt
 from .runtime import load_native,require_owner
 from .hndl_binding import WaveCritic
-from .teacher_cache import prepare as prepare_teachers
+from .teacher_cache import prepare as prepare_frozen_teachers
+
+
+def prepare_teachers(native, options, *, resume):
+    """Reserve a fresh capture before any forward; reuse completed caches verbatim."""
+    path = Path(options['teacher_cache'])
+    if resume or path.exists():
+        return prepare_frozen_teachers(native, options, resume=resume)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + '.partial')
+    if partial.exists():
+        raise FileExistsError(f'unfinished teacher cache requires explicit recovery: {partial}')
+    claim = path.with_name(path.name + '.claim')
+    with claim.open('x') as stream:
+        stream.write('Native teacher capture reserved. Inspect an interrupted attempt before retrying.\n')
+        stream.flush()
+        os.fsync(stream.fileno())
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+        # The sampler's identity and file format stay pinned to their original source.
+        rows = prepare_frozen_teachers(native, options, resume=False)
+        claim.unlink()
+        os.fsync(directory)
+        return rows
+    finally:
+        os.close(directory)
 
 class WaveResponse:
     family='voxcpm2_native_full_waveform'

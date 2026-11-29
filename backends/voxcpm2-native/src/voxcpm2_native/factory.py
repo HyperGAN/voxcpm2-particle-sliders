@@ -12,14 +12,32 @@ from .contracts import (BACKEND,SOURCE_PROFILE,INITIALIZATION_POLICY,PROTOCOL,WE
 from .initialization import Construction,construction_for,initialize_owned,validate_receipt
 from .runtime import load_native,require_owner
 from .hndl_binding import WaveCritic
-from .teacher_cache import prepare as prepare_frozen_teachers
+from . import teacher_cache
+
+
+def _validate_capture_inputs(options, *, resume):
+    path = Path(options['teacher_cache'])
+    if resume or path.exists():
+        return
+    for suffix in ('.claim', '.partial'):
+        pending = path.with_name(path.name + suffix)
+        if pending.exists():
+            raise FileExistsError(f'unfinished teacher cache requires explicit recovery: {pending}')
+    manifest = teacher_cache.read_manifest(options['training_file'])
+    if sum(row['split'] == 'train' for row in manifest['rows']) < 2:
+        raise ValueError('at least two matched native train rows required')
 
 
 def prepare_teachers(native, options, *, resume):
+    _validate_capture_inputs(options, resume=resume)
+    return _prepare_validated_teachers(native, options, resume=resume)
+
+
+def _prepare_validated_teachers(native, options, *, resume):
     """Reserve a fresh capture before any forward; reuse completed caches verbatim."""
     path = Path(options['teacher_cache'])
     if resume or path.exists():
-        return prepare_frozen_teachers(native, options, resume=resume)
+        return teacher_cache.prepare(native, options, resume=resume)
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + '.partial')
     if partial.exists():
@@ -33,7 +51,7 @@ def prepare_teachers(native, options, *, resume):
     try:
         os.fsync(directory)
         # The sampler's identity and file format stay pinned to their original source.
-        rows = prepare_frozen_teachers(native, options, resume=False)
+        rows = teacher_cache.prepare(native, options, resume=False)
         claim.unlink()
         os.fsync(directory)
         return rows
@@ -72,9 +90,11 @@ def preflight(options,request,staged):
 def prepare_training(options,*,construction=None):
     validate(options)
     if not isinstance(construction,Construction)or construction.options_sha256!=digest(options):raise ValueError('use open_training with explicit fresh/resume intent')
+    resume = construction.mode == 'resume'
+    _validate_capture_inputs(options, resume=resume)
     native=load_native(options)
     try:
-        current=WaveResponse(native);rows,cond=prepare_teachers(native,options,resume=construction.mode=='resume')
+        current=WaveResponse(native);rows,cond=_prepare_validated_teachers(native,options,resume=resume)
         if any(tuple(p.target.shape)!=(1,samples(options))for p in rows):raise ValueError('actual full native waveform differs from declared geometry')
         device=next(current.network.parameters()).device;require_owner(device)
         devices=[]if device.type=='cpu'else[device.index]

@@ -116,9 +116,9 @@ def main():
     assert record(guard)["sha256"]=="7cd054271b8092812a56f7c3b95d806b2b15cedbf513739bfd9de99e8c548302"
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    # The strictly bounded derivative admits on observed floors instead of reserving
-    # the full training allowance. The guard retains the exact own and live limits.
-    limits = dict(plan["limits"], gpu_entry_GiB=5,host_entry_GiB=47)
+    # First probe crossed the host floor during construction. Retain the
+    # historical 62 GiB host entry and 18.5 GiB GPU entry for the retry.
+    limits = dict(plan["limits"])
     candidate, = (x for x in plan["candidates"] if x["name"]=="d-half")
     outplan = dict(limits=limits, worker=str(Path(__file__).resolve()), python=plan["python"],
                    pythonpath=str(args.site.resolve())+":"+plan["pythonpath"], admission_seconds=900,

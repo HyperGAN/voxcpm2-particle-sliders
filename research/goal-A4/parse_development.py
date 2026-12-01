@@ -20,6 +20,9 @@ def parse(render, whisper, speaker, scored, arm):
     assert plan["raw"]==controls["raw"] and controls["cohort"]==summary["cohort"]
     data=read(scored)
     asr=read(whisper/"execution.json")
+    gate=read(whisper/"development-integrity.json")
+    assert gate["raw"]==controls["raw"] and gate["native"]==record(render/"controls.json")
+    assert gate["observer"]==record(whisper/"execution.json")
     asr_guard=read(whisper/"executions/whisper/guardian.json")
     assert asr_guard["status"]=="completed" and asr_guard["returncode"]==0 and asr_guard["leases_released_on_guardian_exit"]
     assert asr["source_pins"][asr["worker"]]=="12532170155ed4b4285dbfc04d3e8f2b77089182df711cbb8d6d7fb42af32b51"
@@ -69,6 +72,7 @@ def parse(render, whisper, speaker, scored, arm):
                 scores_per_case=data["comparisons"]["development-"+arm],clips=clips,calibration=data["calibration"],
                 calibration_source_sha256=data["calibration_source_sha256"],scored_sha256=record(scored)["sha256"],
                 reused_whisper_firsts=sum(k in reused for k in clips),render_guard=read(render/"guard-terminal.json"),
+                confirmed_catastrophic=gate["confirmed_catastrophic"],integrity_gate_sha256=record(whisper/"development-integrity.json")["sha256"],
                 whisper_guard={k:asr_guard[k] for k in ("status","returncode","max_RSS_bytes","max_NVML_MiB","leases_released_on_guardian_exit")},
                 speaker_guard=speaker_guard,speaker_weights_sha256=weights["sha256"])
 

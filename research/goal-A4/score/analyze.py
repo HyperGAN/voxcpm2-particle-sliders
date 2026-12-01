@@ -12,6 +12,9 @@ import numpy as np
 from acoustics import audio, features, wer, words
 
 
+CALIBRATION_SHA = "392fc9670dfab162d349c4186664f83ecf8761ba95c444ae5664947f74a009d2"
+
+
 def read(path):
     return json.loads(Path(path).read_text())
 
@@ -59,7 +62,8 @@ def compare(rows, ids, vectors, base_arm, arm):
     for case in ids:
         base, test = rows[case + "-" + base_arm], rows[case + "-" + arm]
         left, right = base["sha256"], test["sha256"]
-        comparable = (base["integrity"] == test["integrity"] == "pass" and base["word_count"] == test["word_count"])
+        comparable = (base["integrity"] == test["integrity"] == "pass" and base["word_count"] == test["word_count"]
+                      and base["pace"] is not None and test["pace"] is not None)
         case_values[case] = {
             "pacing": test["pace"]-base["pace"] if comparable else None,
             "whisper": test["whisper"]-base["whisper"] if comparable else None,
@@ -80,6 +84,7 @@ def main():
     parser.add_argument("--panel", type=Path, required=True, help="original four-utterance confirmation directory")
     parser.add_argument("--observer", type=Path, required=True, help="A4 Whisper observer output directory")
     parser.add_argument("--embeddings", type=Path)
+    parser.add_argument("--calibration-receipt", type=Path, help="frozen speaker line from the pre-search development calibration")
     args=parser.parse_args()
     archived=read(args.panel/"verified-result.json")["speech"]
     clips=read(args.observer/"clips.json")
@@ -107,22 +112,43 @@ def main():
             if item["audio_sha256"]!=desc["sha256"] or not math.isclose(np.linalg.norm(vector),1.0,abs_tol=2e-5):
                 raise ValueError("invalid embedding")
             vectors[desc["sha256"]]=vector
+        effects = {"pace": None, "whisper": None}
+        try:
+            effects = features(audio(path))
+        except ValueError as error:
+            if str(error) not in ("no speech energy", "below the pacing instrument's minimum 0.2 s active speech"):
+                raise
+        integrity = first.get("verdict", "unmeasured")
+        if native.get("cap_reached") and integrity != "fail":
+            integrity = "unmeasured"
         rows[key]=dict(sha256=desc["sha256"],pcm_sha256=pcm_sha(path),render_seed=clip["seed"],
                        native_patches=native["generated_patches"],effective_strengths=native.get("effective_patch_strengths"),
-                       integrity=first.get("verdict","unmeasured"),coverage=first.get("expected_word_order_fraction"),
+                       integrity=integrity,coverage=first.get("expected_word_order_fraction"),
                        wer=wer(clip["reference"],transcript) if transcript is not None else None,
-                       word_count=len(words(transcript)) if transcript is not None else None,**features(audio(path)))
+                       word_count=len(words(transcript)) if transcript is not None else None,**effects)
     retained=sorted({r["case"] for r in clips if r["case"].startswith("sleepy-")})
     dev=sorted({r["case"] for r in clips if r["case"].startswith("dev-")})
     metrics={}
     for arm in ("zero","second-off","half","constant","early","late","whisper-teacher"):
         if all(case+"-"+arm in rows for case in retained):
             metrics["retained-"+arm]=compare(rows,retained,vectors,"off",arm)
-    for arm in ("second-off","early"):
-        if dev:
+    for arm in ("second-off","zero","half","early","constant"):
+        if dev and all(case+"-"+arm in rows for case in dev):
             metrics["development-"+arm]=compare(rows,dev,vectors,"off",arm)
-    calibrated=calibration(rows,vectors) if dev and len(vectors)==len({r["sha256"] for r in rows.values()}) else None
-    print(json.dumps(dict(rows=rows,comparisons=metrics,calibration=calibrated),sort_keys=True,indent=2))
+    full_panel = len(dev) == 16 and all(case+"-second-off" in rows for case in dev)
+    calibrated = calibration(rows,vectors) if full_panel and len(vectors)==len({r["sha256"] for r in rows.values()}) else None
+    result = dict(rows=rows,comparisons=metrics,calibration=calibrated)
+    if args.calibration_receipt is not None:
+        if hashlib.sha256(args.calibration_receipt.read_bytes()).hexdigest() != CALIBRATION_SHA:
+            raise ValueError("speaker calibration receipt differs from frozen development source")
+        source = read(args.calibration_receipt)
+        frozen = source["metrics"]["calibration"]
+        if source["wavlm_revision"] != "feb593a6c23c1cc3d9510425c29b0a14d2b07b1e" or frozen["correct"] < 14:
+            raise ValueError("unqualified speaker calibration source")
+        result["calibration"] = frozen
+        result["calibration_source_sha256"] = CALIBRATION_SHA
+        result["current_OFF_calibration_diagnostic"] = calibrated
+    print(json.dumps(result,sort_keys=True,indent=2,allow_nan=False))
 
 
 if __name__=="__main__":

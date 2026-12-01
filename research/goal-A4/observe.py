@@ -26,7 +26,10 @@ def dataset(archive, runs):
             raise ValueError("render or sidecar changed")
         case = r["case_id"]
         native = json.loads(Path(r["native"]["path"]).read_text())
-        if (not native["native_EOS"] or native["cap_reached"] or native["selection"] != "raw"
+        current = native.get("source_profile") == "current-PG0111-native-EOS"
+        normal_end = native["native_EOS"] and not native["cap_reached"]
+        native_cap = current and native["cap_reached"] and not native["native_EOS"]
+        if (not (normal_end or native_cap) or native["selection"] != "raw"
             or native["weight_EMA"] is not None or native["original_artifact"] != r["source_RAW"]
             or native["samples"] != r["samples"] or native["case_id"] != case or native["seed"] != r["seed"]):
             raise ValueError("unexpected native result")
@@ -117,7 +120,7 @@ def main():
         (out/"service-plan.json").write_text(json.dumps(plan, indent=2)+"\n")
         runner = [sys.executable, guard["path"], str(out)]
     lease = Path.home()/".cache/particle-sliders"/f"gpu{args.gpu}.lock"
-    return subprocess.run(["flock", "-w", "90", str(lease), "timeout", "7200", *runner]).returncode
+    return subprocess.run(["flock", "-w", "90", str(lease), "timeout", "-k", "30", "7050", *runner]).returncode
 
 
 if __name__ == "__main__":

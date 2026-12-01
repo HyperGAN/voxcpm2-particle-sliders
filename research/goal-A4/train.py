@@ -157,7 +157,7 @@ def main():
               lineage=str(lineage),target=args.target,deadline=time.time()+6900)
     durable(out,"service-plan.json",plan)
     return subprocess.run(["flock","-n",str(lineage/"owner.lock"),"flock","-w","30",str(Path.home()/".cache/particle-sliders/gpu1.lock"),
-                           "timeout","7050",sys.executable,guardian["path"],str(out)]).returncode
+                           "timeout","-k","30","7050",sys.executable,guardian["path"],str(out)]).returncode
 
 
 if __name__=="__main__":

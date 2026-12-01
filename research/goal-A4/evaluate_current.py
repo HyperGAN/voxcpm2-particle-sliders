@@ -140,7 +140,7 @@ def worker(out):
                 else:
                     row=render(session,native,owner,raw,case,panel["development"][index],voices[speaker]["path"],seed,arm,out,official)
                 rows.append(dict(row,speaker=speaker))
-    durable(out,"controls.json",dict(outputs=rows,raw=raw,training_seed=plan["training_seed"],phase=plan["phase"],
+    durable(out,"controls.json",dict(outputs=rows,raw=raw,cohort=plan["cohort"],training_seed=plan["training_seed"],phase=plan["phase"],
                                       quarter=plan["step"],source_profile="current-PG0111-native-EOS"))
 
 
@@ -196,14 +196,14 @@ def main():
     files=dict(panel=record(home/"panels/panel.json"),frozen_voices=record(home/"panels/realized-speakers.json"),voices=record(args.voices/"voices.json"))
     plan=dict(limits=CAPS,python=base["python"],pythonpath=base["pythonpath"],gpu_uuids=base["gpu_uuids"],
               admission_seconds=900,worker=str(out/"evaluate_current.py"),sources=[guardian,*sources,*files.values()],
-              raw=raw,training_seed=cfg["options"]["seed"],phase=args.phase,step=args.step,arms=arms,
+              raw=raw,cohort=cfg["cohort"],training_seed=cfg["options"]["seed"],phase=args.phase,step=args.step,arms=arms,
               check_controls=check_controls,native_options=prior["native_options"],official_model_source=prior["official_model_source"],**files)
     plan["reuse"]=[]
     for earlier in args.reuse:
         old=read(earlier/"service-plan.json")
         closure=read(earlier/"guard-terminal.json")
         assert closure["reaped"]
-        for key in ("raw","phase","step","training_seed","panel","frozen_voices","voices","native_options","official_model_source"):
+        for key in ("raw","cohort","phase","step","training_seed","panel","frozen_voices","voices","native_options","official_model_source"):
             assert old[key]==plan[key]
         assert (earlier/"evaluate_current.py").read_bytes()==(out/"evaluate_current.py").read_bytes()
         plan["reuse"].append(str(earlier.resolve()))

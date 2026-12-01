@@ -54,6 +54,13 @@ def worker(out):
     assert original["teacher_cache"]["path"] == cfg["options"]["teacher_cache"]
     assert not (lineage / "FAILED.json").exists()
     lineage_identity = {k: plan[k] for k in ("origin_result", "config_record")}
+    origin_seal = lineage / "origin-sealed.json"
+    if origin_seal.exists() or cfg["cohort"] != "A4-current-PG0111-Sleepy-seed1-resource-only":
+        origin = read(origin_seal)
+        assert origin == {"result": plan["origin_result"], "config": plan["config_record"]}
+        origin_claim = read(lineage / "origin-claim.json")
+        assert Path(origin_claim["attempt"]) == checked(plan["origin_result"]).parent
+        assert checked(origin_claim["parent"]).name == "FULL0.pt" and origin_claim["cache"] == original["teacher_cache"]
     identity = lineage / "identity.json"
     if identity.exists():
         assert read(identity) == lineage_identity

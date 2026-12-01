@@ -39,4 +39,26 @@ python research/goal-A4/score/analyze.py \
 
 The Whisper execution uses its original, qualified GPU environment and reads the existing first observations for the archive. WavLM Base Plus SV uses revision `feb593a6c23c1cc3d9510425c29b0a14d2b07b1e`. The first A4 execution used Torch 2.14.1+cu130, Transformers 4.57.6 and Accelerate 1.16.0. Existing authenticated vectors can be supplied through `--reuse-speaker PREVIOUS_RUN PUBLIC_RECEIPT`. The 16-pair calibration uses the two development reference voices only. Report missing measurements explicitly when a clip falls outside an observer's qualification.
 
+## Current training quarters
+
+Seed 1 retains its original current-pin resource-probe cohort name. Continue from its saved FULL1 with the original cache and optimizer state. Each update records a durable claim and FULL checkpoint. Updates 16, 32, 48 and 64 also export RAW. Each lease ends before the next training, rendering or observation job. A qualified failure stops that seed.
+
+```sh
+python research/goal-A4/train.py --origin "$A4_ORIGIN" --lineage "$A4_LINEAGE" \
+  --target 16 --out "$A4_RUNS/q16-train"
+python research/goal-A4/evaluate_current.py --origin "$A4_ORIGIN" --lineage "$A4_LINEAGE" \
+  --archive "$A4_VOX_ARCHIVE" --voices "$A4_VOICES" --step 16 --phase check --out "$A4_RUNS/q16-check"
+python research/goal-A4/observe.py whisper --archive "$A4_VOX_ARCHIVE" \
+  --run "$A4_RUNS/q16-check" --gpu 1 --out "$A4_RUNS/q16-whisper"
+python research/goal-A4/quarter_gate.py --lineage "$A4_LINEAGE" --step 16 \
+  --render "$A4_RUNS/q16-check" --observer "$A4_RUNS/q16-whisper"
+python research/goal-A4/parse_quarter.py --origin "$A4_ORIGIN" --lineage "$A4_LINEAGE" --step 16 \
+  --render "$A4_RUNS/q16-check" --observer "$A4_RUNS/q16-whisper"
+```
+
+`A4_ORIGIN` contains the completed first update, `A4_LINEAGE` holds the seed's durable update records, and `A4_VOICES` contains the frozen voice descriptors. Repeat the sequence for each subsequent quarter with fresh output directories. The quarter parser verifies the exact exported tensors against FULL, actual GPU and host peaks, resolved gains, all four native WAVs and their independent integrity observations. It reports matched WER and pacing whenever the observations qualify.
+
+At update 64 select `--phase development` on the completed RAW. Pass the resulting native run to both observers and supply the central `native-s0-vox-development-score-s7.json` receipt to `score/analyze.py --calibration-receipt` to use the frozen speaker line. Pass one `--cohort RENDER SCORED_JSON` for each independent training seed to `score/development.py`.
+
+
 [Central research card and receipts](https://github.com/HyperGAN/particle-sliders/pull/417)

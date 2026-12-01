@@ -76,7 +76,10 @@ def main():
                     sources=[record(out/n) for n in ("embed.py","acoustics.py")],
                     model_dir=str(args.model_dir.resolve()), clips=rows, admission_seconds=900,
                     gpu_uuids={str(args.gpu):plan["gpu_uuids"][str(args.gpu)]})
-        plan["limits"].update(allocator_GiB=2, own_nvml_GiB=4, own_rss_GiB=7)
+        # This speaker verifier has its own smaller caps. Reserve the full cap
+        # above each shared floor at entry, then keep the native live checks.
+        plan["limits"].update(allocator_GiB=2, own_nvml_GiB=4, own_rss_GiB=7,
+                              host_entry_GiB=54, gpu_entry_GiB=9)
         (out/"service-plan.json").write_text(json.dumps(plan, indent=2)+"\n")
         runner = [sys.executable, guard["path"], str(out)]
     lease = Path.home()/".cache/particle-sliders"/f"gpu{args.gpu}.lock"

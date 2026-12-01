@@ -33,6 +33,13 @@ def pcm_sha(path):
     raise ValueError("missing audio data")
 
 
+def cosine(left, right):
+    # Recompute the denominator in float64 after the stored float32 vectors
+    # are decoded. Roundoff on an exactly identical vector can exceed one.
+    value = np.dot(left, right) / (np.linalg.norm(left) * np.linalg.norm(right))
+    return float(np.clip(value, -1.0, 1.0))
+
+
 def calibration(rows, vectors):
     same, cross = [], []
     for index in range(1, 9):
@@ -40,8 +47,8 @@ def calibration(rows, vectors):
         a = vectors[rows[f"dev-{index:02}-{speaker}-off"]["sha256"]]
         b = vectors[rows[f"dev-{index:02}-{speaker}-second-off"]["sha256"]]
         c = vectors[rows[f"dev-{index:02}-{other}-second-off"]["sha256"]]
-        same.append(float(np.dot(a,b)))
-        cross.append(float(np.dot(a,c)))
+        same.append(cosine(a, b))
+        cross.append(cosine(a, c))
     threshold = min(0.85, (mean(same) + mean(cross)) / 2)
     return {"same":same,"different":cross,"threshold":threshold,
             "correct":sum(x>=threshold for x in same) + sum(x<threshold for x in cross),"pairs":16}
@@ -57,7 +64,7 @@ def compare(rows, ids, vectors, base_arm, arm):
             "pacing": test["pace"]-base["pace"] if comparable else None,
             "whisper": test["whisper"]-base["whisper"] if comparable else None,
             "wer_delta": test["wer"]-base["wer"] if base["wer"] is not None and test["wer"] is not None else None,
-            "speaker_cosine": float(np.dot(vectors[left],vectors[right])) if left in vectors and right in vectors else None,
+            "speaker_cosine": cosine(vectors[left], vectors[right]) if left in vectors and right in vectors else None,
             "pcm_exact": test["pcm_sha256"]==base["pcm_sha256"], "container_exact": left==right}
     return case_values
 
@@ -102,7 +109,7 @@ def main():
     retained=sorted({r["case"] for r in clips if r["case"].startswith("sleepy-")})
     dev=sorted({r["case"] for r in clips if r["case"].startswith("dev-")})
     metrics={}
-    for arm in ("zero","second-off","half","early","whisper-teacher"):
+    for arm in ("zero","second-off","half","constant","early","late","whisper-teacher"):
         if all(case+"-"+arm in rows for case in retained):
             metrics["retained-"+arm]=compare(rows,retained,vectors,"off",arm)
     for arm in ("second-off","early"):

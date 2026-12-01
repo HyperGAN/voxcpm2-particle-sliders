@@ -88,6 +88,8 @@ def main():
     args=parser.parse_args()
     archived=read(args.panel/"verified-result.json")["speech"]
     clips=read(args.observer/"clips.json")
+    reused_path = args.observer/"reuse-whisper.json"
+    reused = read(reused_path) if reused_path.is_file() else {}
     vectors,rows={},{}
     for clip in clips:
         key=clip["id"]
@@ -101,6 +103,12 @@ def main():
         if hashlib.sha256(sidecar_bytes).hexdigest()!=clip["sidecar"]["sha256"]:
             raise ValueError("native sidecar changed")
         first_path=args.observer/"verdicts"/(key+"-first.json")
+        if key in reused:
+            if first_path.exists():
+                raise ValueError("both a prior and a new first measurement exist")
+            first_path=args.observer/"reused-firsts"/(key+"-first.json")
+            if hashlib.sha256(first_path.read_bytes()).hexdigest()!=reused[key]["first"]["sha256"]:
+                raise ValueError("reused Whisper first changed")
         first=archived.get(key) or (read(first_path) if first_path.exists() else {})
         if first and first["archive"]!=desc:
             raise ValueError("ASR input differs from native result")

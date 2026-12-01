@@ -66,6 +66,39 @@ def reuse_speaker_rows(previous, receipt, out, plan):
     return used
 
 
+def reuse_whisper_rows(previous_runs, fixtures, out, plan):
+    wanted = {f["id"]:f for f in fixtures}
+    reused = {}
+    for previous in previous_runs:
+        old_plan = json.loads((previous/"execution.json").read_text())
+        terminal = json.loads((previous/"executions/whisper/guardian.json").read_text())
+        if terminal["status"]!="completed" or terminal["returncode"] or not terminal["leases_released_on_guardian_exit"]:
+            raise ValueError("previous Whisper owner did not finish")
+        for key in ("worker","source_pins","qualification","model_files","model_dir","ema_decay"):
+            if old_plan[key]!=plan[key]:
+                raise ValueError("previous Whisper identity differs")
+        old_fixtures = {f["id"]:f for f in old_plan["fixtures"]}
+        firsts = json.loads((previous/"verdicts/result.json").read_text())["observations"]
+        for row in firsts:
+            key = row["id"]
+            if key not in wanted or old_fixtures[key] != wanted[key]:
+                continue
+            first = previous/"verdicts"/(key+"-first.json")
+            if row != json.loads(first.read_text()) or row["archive"] != wanted[key]["audio"]:
+                raise ValueError("previous Whisper first differs from the matched native WAV")
+            if key in reused:
+                if record(first)["sha256"] != reused[key]["first"]["sha256"]:
+                    raise ValueError("competing first measurements")
+                continue
+            copies = out/"reused-firsts"
+            copies.mkdir(exist_ok=True)
+            shutil.copyfile(first,copies/first.name)
+            reused[key] = {"first":record(first),"execution":record(previous/"execution.json"),
+                           "closure":record(previous/"executions/whisper/guardian.json")}
+    (out/"reuse-whisper.json").write_text(json.dumps(reused,indent=2)+"\n")
+    return [f for f in fixtures if f["id"] not in reused]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observer", choices=["whisper", "wavlm"])
@@ -75,9 +108,12 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--model-dir", type=Path)
     parser.add_argument("--reuse-speaker", nargs=2, type=Path, metavar=("PREVIOUS_RUN", "PUBLIC_RECEIPT"))
+    parser.add_argument("--reuse-whisper", action="append", type=Path, default=[], metavar="PREVIOUS_RUN")
     args = parser.parse_args()
     if args.reuse_speaker and args.observer != "wavlm":
         parser.error("--reuse-speaker applies only to WavLM")
+    if args.reuse_whisper and args.observer != "whisper":
+        parser.error("--reuse-whisper applies only to Whisper")
     panel = args.archive / CONFIRMATION
     rows = dataset(args.archive, args.run)
     out = args.out.resolve()
@@ -90,6 +126,8 @@ def main():
         archived_ids = set(json.loads((panel / "verified-result.json").read_text())["speech"])
         fixtures = [{"id": r["id"], "condition": "intact", "expected": None, "reference": r["reference"], "audio": r["audio"]}
                     for r in rows if r["samples"] <= 8 * 48000 and r["id"] not in archived_ids]
+        if args.reuse_whisper:
+            fixtures = reuse_whisper_rows(args.reuse_whisper,fixtures,out,plan)
         execution = out / "execution.json"
         plan.update(cohort_root=str(out), execution_directory=str(out/"executions/whisper"),
                     output=str(out/"verdicts"), fixtures=fixtures, worker_args=[str(execution)])

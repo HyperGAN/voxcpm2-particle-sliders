@@ -77,6 +77,8 @@ def reconstruct(origin, lineage, step, render, observer):
                              wer=wer(native["request"]["target_text"],transcript) if transcript is not None else None,
                              observed_word_count=len(words(transcript)) if transcript is not None else None,
                              speaker_cosine=None, pacing_log_active_seconds=acoustic.get("pace"))
+        if "-Whispered-seed" in config["cohort"]:
+            outputs[name]["whisper_proxy"]=acoustic.get("whisper")
     return dict(cohort=config["cohort"], training_seed=config["options"]["seed"], step=step, rates=train_result["rates"],
                 cache_sha256=initial["teacher_cache"]["sha256"], initialization_sha256=initial["initialization"]["sha256"],
                 raw_sha256=state["raw"]["sha256"], full_sha256=previous["sha256"], new_updates=step-train_result["start"],

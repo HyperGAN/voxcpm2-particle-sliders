@@ -54,12 +54,9 @@ def main():
         plan = json.loads((panel / "observed" / f"GPU{args.gpu}" / "execution.json").read_text())
         # The qualified observer accepts at most 8 seconds. Preserve rejected rows.
         # Existing frozen firsts are read by the parser; never re-run them.
+        archived_ids = set(json.loads((panel / "verified-result.json").read_text())["speech"])
         fixtures = [{"id": r["id"], "condition": "intact", "expected": None, "reference": r["reference"], "audio": r["audio"]}
-                    for r in rows if r["samples"] <= 8 * 48000 and r["arm"] not in ("OFF", "constant", "early", "late")]
-        # A new development panel has an early arm of its own, distinct from the archive.
-        for r in rows:
-            if r["case"].startswith("dev-") and r["arm"] == "early" and r["samples"] <= 8 * 48000:
-                fixtures.append({k: r[k] for k in ("id","condition","expected","reference","audio")})
+                    for r in rows if r["samples"] <= 8 * 48000 and r["id"] not in archived_ids]
         execution = out / "execution.json"
         plan.update(cohort_root=str(out), execution_directory=str(out/"executions/whisper"),
                     output=str(out/"verdicts"), fixtures=fixtures, worker_args=[str(execution)])

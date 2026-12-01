@@ -19,17 +19,75 @@
     "We followed the narrow path until the stream turned east.",
     "A clock chimed softly while the painter washed her brushes."
   ],
-  "render_seeds_by_panel": {"development": [431, 1431], "held_out": [743, 1743]},
-  "training_seeds": [1, 2, 3],
+  "render_seeds_by_panel": {
+    "development": [
+      431,
+      1431
+    ],
+    "held_out": [
+      743,
+      1743
+    ]
+  },
+  "training_seeds": [
+    1,
+    2,
+    3
+  ],
   "speakers": {
-    "development": ["4a3954efc564d156125e45f3479f2d0b61db0dcdb25a63cfaad9cc968eac048f", null],
-    "held_out": [null, null]
+    "development": [
+      "4a3954efc564d156125e45f3479f2d0b61db0dcdb25a63cfaad9cc968eac048f",
+      null
+    ],
+    "held_out": [
+      null,
+      null
+    ]
   },
   "missing_ref_policy": "No split is eligible until its two distinct speakers are frozen, with zero speaker overlap across splits.",
-  "baseline": {"steps": 64, "hosts": ["dit"], "rank": 8, "rates": [0.012, 0.009000000000000001, 0.03], "steps_euler": 10, "max_prefix_positions": 256, "ema_decay": null},
+  "baseline": {
+    "steps": 64,
+    "hosts": [
+      "dit"
+    ],
+    "rank": 8,
+    "rates": [
+      0.012,
+      0.009000000000000001,
+      0.03
+    ],
+    "steps_euler": 10,
+    "max_prefix_positions": 256,
+    "ema_decay": null
+  },
   "second_concept": "Whispered delivery, preserving speaker and words. Screen using reduced normalized periodicity on active speech frames. Confirm by blind listening.",
   "adopt_effect_margin": "max(0.01, sample_sd_of_three_training_seed_baseline_means)",
   "speaker_calibration": "Eight OFF same-speaker/two-seed and eight matched different-speaker pairs. Declare the pairing before fitting. Threshold min(0.85, midpoint of group means). Require at least 14 correct.",
   "listening": "Stage 4 only. Balance intended clip on left/right across 24 shuffled same-seed pairs; require 10 of 12 correct in each position. Keep the answer key private and hide filenames. Ask which delivery is sleepier or more whispered for the concept tested.",
-  "failure_policy": "Stop a candidate on qualified catastrophic failure. Exclude OFF integrity failures from all arms, report the exclusions. Unknown stays unmeasured."
+  "failure_policy": "Stop a candidate on qualified catastrophic failure. Exclude OFF integrity failures from all arms, report the exclusions. Unknown stays unmeasured.",
+  "voice_design": [
+    {
+      "id": "design-a",
+      "split": "development",
+      "description": "a calm fictional adult male narrator, very deep resonant baritone, round vowels, clear speech",
+      "seed": 81041,
+      "text": "The old railway ran along the valley before climbing into the hills."
+    },
+    {
+      "id": "design-b",
+      "split": "held_out",
+      "description": "a fictional adult female guide, bright clear high register, crisp vowels and warm expressive cadence",
+      "seed": 81047,
+      "text": "A line of yellow flowers grows along the path to the village."
+    },
+    {
+      "id": "design-c",
+      "split": "held_out",
+      "description": "a fictional older male speaker, light gravelly tenor, slightly nasal resonance and even conversational speech",
+      "seed": 81049,
+      "text": "Every morning the baker checks the ovens before opening the shutters."
+    }
+  ],
+  "panel_type": "one bundled and three independently synthesized, non-impersonating voices; identities bound by realized WAV hashes",
+  "calibration_pairing": "For each development utterance use one same-speaker OFF431 vs OFF1431 (alternate bundled and design-a), and one different-speaker comparison of that OFF431 against the other voice at seed1431. Holdout voices are never used to fit a threshold."
 }

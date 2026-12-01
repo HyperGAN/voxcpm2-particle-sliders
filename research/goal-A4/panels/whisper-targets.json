@@ -1,0 +1,10 @@
+{
+  "concept": "Whispered delivery",
+  "positive_control": "whispered, breathy voice",
+  "reference_sha256": "4a3954efc564d156125e45f3479f2d0b61db0dcdb25a63cfaad9cc968eac048f",
+  "rows": [
+    {"id": "whisper-train-one", "text": "The package is ready for collection today.", "seed": 7},
+    {"id": "whisper-train-two", "text": "The garden gate closes at sunset.", "seed": 11}
+  ],
+  "measurement": "One minus median normalized periodicity on active speech frames, matched trained RAW ON minus OFF. Speaker, words, noise, patch count and Euler budget are fixed within each teacher pair."
+}

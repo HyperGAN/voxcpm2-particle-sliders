@@ -5,6 +5,7 @@ from pathlib import Path
 
 from quarter_gate import assess
 from run_arm import record
+from score.acoustics import audio, features, wer, words
 from train import CAPS, QUARTERS, checked, read
 
 
@@ -59,15 +60,23 @@ def reconstruct(origin, lineage, step, render, observer):
     assert 0 < train_result["peak_allocated_bytes"] <= CAPS["allocator_GiB"] * 2**30
     runs["asr"] = read(observer / "executions/whisper/guardian.json")
     outputs = {}
+    transcripts = {row["id"]:row for row in read(observer / "verdicts/result.json")["observations"]}
     for row in read(render / "controls.json")["outputs"]:
         name = row["case_id"] + "-" + row["arm"]
         native = read(checked(row["native"]))
         gains = native["effective_patch_strengths"]
         schedule = [0.75]*6 + [0.80]*6 + [0.70]*6 + [0.75] if row["arm"] == "early" else [0.]
         assert gains == [schedule[min(i, len(schedule)-1)] for i in range(row["generated_patches"])]
+        verdict = gate["observations"][name]
+        observation = transcripts.get(name, {})
+        transcript = observation.get("transcript")
+        acoustic = features(audio(checked(row["output"]))) if verdict == "pass" else {}
         outputs[name] = dict(wav_sha256=row["output"]["sha256"], sidecar_sha256=row["native"]["sha256"],
                              samples=row["samples"], native_EOS=native["native_EOS"], resolved_gains=gains,
-                             verdict=gate["observations"][name])
+                             verdict=verdict, coverage=observation.get("expected_word_order_fraction"),
+                             wer=wer(native["request"]["target_text"],transcript) if transcript is not None else None,
+                             observed_word_count=len(words(transcript)) if transcript is not None else None,
+                             speaker_cosine=None, pacing_log_active_seconds=acoustic.get("pace"))
     return dict(cohort=config["cohort"], training_seed=config["options"]["seed"], step=step, rates=train_result["rates"],
                 cache_sha256=initial["teacher_cache"]["sha256"], initialization_sha256=initial["initialization"]["sha256"],
                 raw_sha256=state["raw"]["sha256"], full_sha256=previous["sha256"], new_updates=step-train_result["start"],

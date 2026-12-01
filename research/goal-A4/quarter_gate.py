@@ -8,13 +8,40 @@ import numpy as np
 
 from run_arm import record
 from score.acoustics import audio
-from train import QUARTERS, checked, durable, read
+from train import CAPS, QUARTERS, checked, durable, read
+
+
+def verify_training(state, step):
+    import torch
+
+    full_path = checked(state["full"])
+    raw_path = checked(state["raw"])
+    full = torch.load(full_path, map_location="cpu", weights_only=True)
+    raw = torch.load(raw_path, map_location="cpu", weights_only=True)
+    game = full["payload"]["game"]
+    config = full["manifest"]["config"]
+    assert full["payload"]["ema"]["decay"] is None and config["options"]["ema_decay"] is None
+    assert game["completed_steps"] == raw["origin"]["completed_steps"] == step
+    assert raw["selection"] == "raw" and raw["origin"]["cohort"] == config["cohort"]
+    assert game["network"].keys() == raw["network"].keys()
+    for key, tensor in game["network"].items():
+        exported = raw["network"][key]
+        assert tensor.dtype == exported.dtype and tensor.equal(exported)
+    training = full_path.parent
+    terminal = read(training / "guard-terminal.json")
+    result = read(training / "result.json")
+    plan = read(training / "service-plan.json")
+    assert plan["limits"] == CAPS
+    assert terminal["returncode"] == 0 and terminal["reaped"] and not terminal["resource_failure"]
+    assert terminal["peak_own_GPU_MiB"] <= 1024*CAPS["own_nvml_GiB"] and terminal["peak_own_RSS_GiB"] <= CAPS["own_rss_GiB"]
+    assert 0 < result["peak_allocated_bytes"] <= (2**30)*CAPS["allocator_GiB"]
+    assert result["raw"] == state["raw"] and result["full"] == state["full"] and result["completed_steps"] == step
+    return [record(training/name) for name in ("service-plan.json","guard-terminal.json","result.json")]
 
 
 def assess(lineage, step, run, observed):
     state=read(lineage/f"step-{step:04}.sealed.json")
-    checked(state["full"])
-    checked(state["raw"])
+    training = verify_training(state, step)
     native=read(run/"controls.json")
     guard=read(run/"guard-terminal.json")
     whisper=read(observed/"execution.json")
@@ -30,7 +57,7 @@ def assess(lineage, step, run, observed):
     verdict_data=observed/"verdicts/result.json"
     firsts={r["id"]:r for r in read(verdict_data)["observations"]}
     assert set(firsts)=={r["id"] for r in whisper["fixtures"]}
-    evidence=[record(path) for path in (run/"guard-terminal.json",run/"controls.json",external,verdict_data,observed/"execution.json")]
+    evidence=training+[record(path) for path in (run/"guard-terminal.json",run/"controls.json",external,verdict_data,observed/"execution.json")]
     verdicts={}
     catastrophic=[]
     for row in native["outputs"]:

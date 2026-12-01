@@ -1,11 +1,31 @@
 """Design independent fictional speakers from text, then render the two development voices."""
+from contextlib import nullcontext
 import ctypes
+import hashlib
 import json
 from pathlib import Path
 import signal
 import sys
+import struct
 
 from controls import load
+
+
+def pcm_digest(path):
+    with Path(path).open("rb") as reader:
+        header = reader.read(12)
+        if header[:4] != b"RIFF" or header[8:] != b"WAVE":
+            raise ValueError("expected RIFF WAVE")
+        while chunk := reader.read(8):
+            kind, size = struct.unpack("<4sI", chunk)
+            contents = reader.read(size)
+            if len(contents) != size:
+                raise ValueError("truncated waveform")
+            if kind == b"data":
+                return hashlib.sha256(contents).hexdigest()
+            if size % 2:
+                reader.read(1)
+    raise ValueError("no PCM chunk")
 
 
 def main(out):
@@ -29,11 +49,17 @@ def main(out):
     source = {"official_model_source": plan["official_model_source"], "product_commit": plan["product_commit"]}
     voices = {"bundled": reference}
     rows = []
-    with replay.admitted(owner), replay.open_inference(
-        raw["path"], options=plan["native_options"], backend=replay.INFERENCE, operation="render",
-        output_type="audio", native_request={"text": panel["development"][0], "reference_wav": reference["path"],
-                                              "frames": 4, "euler_steps": 10}
-    ) as session:
+    def open_native():
+        # Preserve the registered backend, RAW loader and model code. Only
+        # construction receives a different default for implicit allocations.
+        context = replay.torch.device("cuda:0") if plan.get("construction_device") else nullcontext()
+        with context:
+            return replay.open_inference(
+                raw["path"], options=plan["native_options"], backend=replay.INFERENCE, operation="render",
+                output_type="audio", native_request={"text": panel["development"][0], "reference_wav": reference["path"],
+                                                     "frames": 4, "euler_steps": 10})
+
+    with replay.admitted(owner), open_native() as session:
         response = session.binding.response.__self__
         assert session.selection == "raw" and type(response) is replay.WaveResponse
         native = response.runtime
@@ -78,6 +104,23 @@ def main(out):
             print(case, profile, result["generated_patches"], flush=True)
             return result
 
+        if plan.get("construction_device"):
+            frozen = plan["parity_archive"]
+            replay.verified(frozen["path"], frozen)
+            by_case = {row["case_id"]: row for row in replay.read(Path(frozen["path"]))["outputs"]
+                       if row["profile"] == "OFF"}
+            comparisons = {}
+            for case in collection["cases"]:
+                expected = by_case[case["id"]]
+                if expected["source_RAW"] != raw or expected["seed"] != case["seed"]:
+                    raise ValueError("parity case identity differs")
+                replay.verified(expected["output"]["path"], expected["output"])
+                claim = render(case["id"], case["text"], case["seed"], reference["path"], "parity")
+                generated = pcm_digest(claim["output"]["path"])
+                if generated != pcm_digest(expected["output"]["path"]):
+                    raise ValueError("GPU construction changes archived native OFF " + case["id"])
+                comparisons[case["id"]] = generated
+            json_first(out / "construction-parity.json", comparisons)
         for design in panel["voice_design"]:
             result = render(design["id"], "(" + design["description"] + ")" + design["text"], design["seed"], "", "design")
             voices[design["id"]] = result["output"]

@@ -28,7 +28,11 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--resume-from", action="append", type=Path, default=[],
                         help="reuse sealed voice-panel rows from a terminated attempt")
+    parser.add_argument("--cuda-construction", action="store_true",
+                        help="use the admitted GPU as the model construction default, verified against native OFF")
     args = parser.parse_args()
+    if args.cuda_construction and args.arm != "s0-vox-voices":
+        parser.error("the construction variant is restricted to the voice panel")
     if args.resume_from and args.arm != "s0-vox-voices":
         parser.error("--resume-from applies to the voice panel")
     panel = args.archive / CONFIRMATION
@@ -56,6 +60,12 @@ def main():
     plan["sources"] = [*plan["sources"], *(record(out / name) for name in names)]
     plan.update(worker=str(out / worker), gpu_uuids={str(args.gpu): plan["gpu_uuids"][str(args.gpu)]},
                 archive_worker=record(panel / "worker.py"), admission_seconds=900)
+    if args.cuda_construction:
+        plan["construction_device"] = "cuda:0"
+        plan["parity_archive"] = record(panel / "native-firsts.json")
+        if plan["parity_archive"]["sha256"] != json.loads((panel / "verified-result.json").read_text())["native"]["sha256"]:
+            raise ValueError("native parity archive changed")
+        plan["limits"].update(host_entry_GiB=56, own_rss_GiB=9, gpu_entry_GiB=17)
     if args.resume_from:
         plan["reuse"] = []
         for directory in args.resume_from:
@@ -70,6 +80,8 @@ def main():
                         "official_model_source", "EOS_source", "product_commit", "archive_worker"):
                 if old[key] != plan[key]:
                     raise ValueError("previous source or cohort differs: " + key)
+            if old.get("construction_device") != plan.get("construction_device"):
+                raise ValueError("previous construction device differs")
             if any((previous / name).read_bytes() != (out / name).read_bytes() for name in names):
                 raise ValueError("voice rendering sources differ")
             plan["reuse"].append(str(previous))

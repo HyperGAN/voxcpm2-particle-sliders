@@ -1,8 +1,6 @@
-"""Start a preregistered replication seed on the frozen current Sleepy teacher cache."""
+"""Start a preregistered speech seed with matched current-product teacher inputs."""
 import argparse
 import ctypes
-import json
-import os
 from pathlib import Path
 import shutil
 import signal
@@ -24,16 +22,24 @@ def worker(out):
     template = read(checked(plan["template_config"]))
     original = read(checked(plan["template_result"]))
     seed = plan["seed"]
-    assert seed in (2, 3) and template["options"]["seed"] == 1
+    assert seed in (1, 2, 3) and template["options"]["seed"] == 1
     checked(original["teacher_cache"])
     opts = dict(template["options"], seed=seed)
     assert opts["ema_decay"] is None and opts["steps"] == 64 and opts["teacher_cache"] == original["teacher_cache"]["path"]
-    cohort = f"A4-current-PG0111-Sleepy-seed{seed}"
+    capture = plan.get("new_whisper_manifest")
+    if capture:
+        assert seed == 1 and plan["concept"] == "Whispered" and "Sleepy-seed1" in template["cohort"]
+        opts.update(training_file=str(checked(capture)),teacher_cache=str(out/"current-whisper-teachers.pt"))
+    else:
+        assert seed in (2, 3) and f'-{plan["concept"]}-seed1' in template["cohort"]
+    cohort = f'A4-current-PG0111-{plan["concept"]}-seed{seed}'
     config = SessionConfig(template["backend"], cohort, **opts)
     lineage = Path(plan["lineage"])
     if (lineage / "identity.json").exists() or (lineage / "origin-claim.json").exists():
         raise ValueError("a prior seed origin exists; recover its exact state")
     durable(out, "config.json", config.as_dict())
+    if capture:
+        durable(lineage, "teacher-capture.json", dict(manifest=capture,cache=opts["teacher_cache"],attempt=str(out)))
     with owned(out, plan) as owner, open_training(config) as session:
         assert session.game.completed_steps == 0 and session.ema.decay is None
         receipt = session.binding.inference.configuration["initialization"]
@@ -43,11 +49,16 @@ def worker(out):
             assert all(p.device == torch.device("cuda:0") for p in model.parameters())
         rates = [session.game.opt_g.param_groups[0]["lr"], session.game.opt_d.param_groups[0]["lr"],
                  session.game.opt_g.param_groups[-1]["lr"]]
-        assert rates == original["rates"] and record(opts["teacher_cache"]) == original["teacher_cache"]
+        cache = record(opts["teacher_cache"])
+        assert rates == original["rates"]
+        if capture:
+            assert cache["sha256"] != original["teacher_cache"]["sha256"]
+        else:
+            assert cache == original["teacher_cache"]
         session.checkpoint(out / "FULL0.pt")
         session.export_inference(out / "RAW0.pt", selection="raw")
         owner.check()
-        claim = dict(parent=record(out / "FULL0.pt"), raw0=record(out / "RAW0.pt"), cache=original["teacher_cache"])
+        claim = dict(parent=record(out / "FULL0.pt"), raw0=record(out / "RAW0.pt"), cache=cache)
         durable(lineage, "origin-claim.json", dict(claim,attempt=str(out)))
         durable(out, "update1.claim.json", claim)
         session.step()
@@ -56,7 +67,7 @@ def worker(out):
         session.checkpoint(out / "FULL1.pt")
         session.export_inference(out / "RAW1.pt", selection="raw")
         result = dict(completed_steps=1, selection="raw", ema_decay=None, raw=record(out / "RAW1.pt"),
-                      full=record(out / "FULL1.pt"), teacher_cache=original["teacher_cache"],
+                      full=record(out / "FULL1.pt"), teacher_cache=cache,
                       initialization=record(out / "scoped-init.json"), rates=rates, device="cuda:0",
                       allocated_peak_bytes=torch.cuda.max_memory_allocated(0))
         durable(out, "result.json", result)
@@ -67,10 +78,14 @@ def worker(out):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--template", required=True, type=Path)
-    p.add_argument("--seed", required=True, type=int, choices=(2,3))
+    p.add_argument("--seed", required=True, type=int, choices=(1,2,3))
+    p.add_argument("--concept", choices=("Sleepy","Whispered"), default="Sleepy")
+    p.add_argument("--whisper-manifest", type=Path, help="registered matched targets for the first Whispered seed")
     p.add_argument("--lineage", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
     a = p.parse_args()
+    if bool(a.whisper_manifest) != (a.seed==1 and a.concept=="Whispered") or (a.seed==1 and a.concept=="Sleepy"):
+        p.error("Sleepy seed 1 retains the original origin; the first Whispered seed requires its registered manifest")
     source = a.template.resolve()
     template_plan = read(source / "service-plan.json")
     closure = read(source / "guard-terminal.json")
@@ -80,16 +95,26 @@ def main():
     checked(guard)
     lineage = a.lineage.resolve()
     lineage.mkdir(parents=True, exist_ok=True)
-    assert not any((lineage/d).exists() for d in ("origin-claim.json","identity.json","FAILED.json"))
+    assert not any((lineage/d).exists() for d in ("origin-claim.json","identity.json","teacher-capture.json","FAILED.json"))
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     sources = [guard]
     for name in ("begin.py","current_owner.py","train.py","probe.py","run_arm.py"):
         shutil.copyfile(Path(__file__).with_name(name),out/name)
         sources.append(record(out/name))
+    manifest = None
+    if a.whisper_manifest:
+        from whisper_manifest import materialize
+        registration=Path(__file__).with_name("panels")/"whisper-targets.json"
+        expected=read(registration)
+        rows=read(a.whisper_manifest)["rows"]
+        manifest=materialize(registration,Path(rows[0]["neutral_reference"]),a.whisper_manifest)
+        assert len(rows)==len(expected["rows"])==2
+        sources.extend((record(registration),manifest))
     plan = dict(limits=CAPS, python=template_plan["python"], pythonpath=template_plan["pythonpath"],
                 gpu_uuids=template_plan["gpu_uuids"], admission_seconds=900, worker=str(out/"begin.py"),
-                sources=sources, seed=a.seed, lineage=str(lineage), template_config=record(source/"config.json"),
+                sources=sources, seed=a.seed, concept=a.concept, new_whisper_manifest=manifest,
+                lineage=str(lineage), template_config=record(source/"config.json"),
                 template_result=record(source/"result.json"))
     durable(out, "service-plan.json", plan)
     return subprocess.run(["flock","-n",str(lineage/"owner.lock"),"flock","-w","30",

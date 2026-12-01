@@ -97,7 +97,7 @@ def worker(out):
     cases=[(i, speaker) for i in range(8) for speaker in ("bundled","design-a")]
     if plan["phase"]=="check":
         cases=[(0,"bundled"),(1,"design-a")]
-    arms=("off","early") if plan["phase"]=="check" else ("off","second-off","zero","half","early","constant")
+    arms=plan["arms"]
     reuse={}
     if plan.get("check_controls"):
         for row in read(checked(plan["check_controls"]))["outputs"]:
@@ -151,11 +151,18 @@ def main():
     parser.add_argument("--step",required=True,type=int,choices=QUARTERS)
     parser.add_argument("--phase",choices=("check","development"),required=True)
     parser.add_argument("--reuse",type=Path,action="append",default=[])
+    parser.add_argument("--factors", nargs="*", choices=("half","constant"),
+                        help="third development seed only; include factors that advance the stage-two screen")
     args=parser.parse_args()
     home=Path(__file__).resolve().parent
     base=read(args.origin/"service-plan.json")
     assert base["limits"]==CAPS
     cfg=read(args.origin/"config.json")
+    if args.factors is not None and (args.phase!="development" or cfg["options"]["seed"]!=3 or len(set(args.factors))!=len(args.factors)):
+        parser.error("--factors requires the third development seed and unique factor names")
+    factors=["half","constant"] if args.factors is None else args.factors
+    arms=["off","early"] if args.phase=="check" else [a for a in ("off","second-off","zero","half","early","constant")
+                                                     if a in ("off","second-off","zero","early") or a in factors]
     lineage=args.lineage.resolve()
     assert not (lineage/"FAILED.json").exists()
     state=read(lineage/f"step-{args.step:04}.sealed.json")
@@ -189,7 +196,7 @@ def main():
     files=dict(panel=record(home/"panels/panel.json"),frozen_voices=record(home/"panels/realized-speakers.json"),voices=record(args.voices/"voices.json"))
     plan=dict(limits=CAPS,python=base["python"],pythonpath=base["pythonpath"],gpu_uuids=base["gpu_uuids"],
               admission_seconds=900,worker=str(out/"evaluate_current.py"),sources=[guardian,*sources,*files.values()],
-              raw=raw,training_seed=cfg["options"]["seed"],phase=args.phase,step=args.step,
+              raw=raw,training_seed=cfg["options"]["seed"],phase=args.phase,step=args.step,arms=arms,
               check_controls=check_controls,native_options=prior["native_options"],official_model_source=prior["official_model_source"],**files)
     plan["reuse"]=[]
     for earlier in args.reuse:

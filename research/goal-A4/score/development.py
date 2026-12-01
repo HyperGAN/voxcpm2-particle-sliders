@@ -24,7 +24,11 @@ def cohort(render, scored):
     speaker_line = data["calibration"]["threshold"]
     cases = {row["case_id"] for row in controls["outputs"]}
     assert len(cases) == 16
-    wanted = {(case, arm) for case in cases for arm in ("off", *ARMS)}
+    seen = {row["arm"] for row in controls["outputs"]}
+    required = {"off","second-off","zero","early"} if controls["training_seed"]==3 else {"off",*ARMS}
+    assert required <= seen <= {"off",*ARMS}
+    arms = [arm for arm in ARMS if arm in seen]
+    wanted = {(case, arm) for case in cases for arm in seen}
     assert len(controls["outputs"]) == len(wanted) and {(r["case_id"],r["arm"]) for r in controls["outputs"]} == wanted
     rows = data["rows"]
     compare = data["comparisons"]
@@ -35,9 +39,9 @@ def cohort(render, scored):
     baseline = compare["development-early"]
     eligible = sorted(case for case in cases if rows[case+"-off"]["integrity"] == "pass")
     effect_set = [case for case in eligible if all(compare["development-"+arm][case]["pacing"] is not None
-                                                   for arm in ("zero","half","early","constant"))]
+                                                   for arm in arms if arm!="second-off")]
     stats = {}
-    for arm in ARMS:
+    for arm in arms:
         results = compare["development-"+arm]
         same = [case for case in eligible if baseline[case]["pacing"] is not None and results[case]["pacing"] is not None]
         effects = [results[case]["pacing"] for case in eligible if results[case]["pacing"] is not None]
@@ -61,10 +65,10 @@ def cohort(render, scored):
                           intact_on_default_passes=bool(eligible) and not missed_default, wer_ok=wer_ok, speaker_ok=sv_ok,
                           pcm_exact=sum(results[c]["pcm_exact"] for c in eligible),
                           pcm_exact_all_cases=sum(results[c]["pcm_exact"] for c in cases))
-    strength = [stats[a]["effect_on_common_cases"] for a in ("zero","half","early")]
+    strength = [stats[a]["effect_on_common_cases"] for a in ("zero","half","early") if a in stats]
     return dict(training_seed=controls["training_seed"], raw_sha256=controls["raw"]["sha256"],
                 off_excluded=sorted(cases-set(eligible)), strength_common_cases=effect_set,
-                shifted_monotone=bool(effect_set) and strength[0]<=strength[1]<=strength[2], arms=stats)
+                shifted_monotone=(strength[0]<=strength[1]<=strength[2]) if effect_set and len(strength)==3 else None, arms=stats)
 
 
 def aggregate(runs):
@@ -75,22 +79,24 @@ def aggregate(runs):
     sd = stdev(baselines) if full and all(x is not None for x in baselines) else None
     threshold = max(0.01,sd) if sd is not None else None
     result = dict(training_seeds=[r["training_seed"] for r in runs], baseline_means=baselines, sd_base=sd,
-                  adoption_margin=threshold, shifted_monotone_seeds=sum(r["shifted_monotone"] for r in runs), factors={})
+                  adoption_margin=threshold, shifted_monotone_seeds=sum(r["shifted_monotone"] is True for r in runs), factors={})
     for arm in ("half","constant"):
-        per_seed = [run["arms"][arm] for run in runs]
+        measured = [run for run in runs if arm in run["arms"]]
+        per_seed = [run["arms"][arm] for run in measured]
         gains = [s["gain_vs_default"] for s in per_seed]
         preserves = all(s["intact_on_default_passes"] and s["wer_ok"] and s["speaker_ok"] for s in per_seed)
         comparable = all(x is not None for x in gains)
         half_screen = None
         if threshold is not None:
-            first_two = [s["gain_vs_default"] for s,r in zip(per_seed,runs) if r["training_seed"] in (1,2)]
+            first_two = [s["gain_vs_default"] for s,r in zip(per_seed,measured) if r["training_seed"] in (1,2)]
             if all(x is not None for x in first_two):
                 half_screen = mean(first_two)>=threshold/2 and min(first_two)>=-threshold
-        result["factors"][arm] = dict(per_seed_gain=gains,mean_gain=mean(gains) if comparable else None,
+        result["factors"][arm] = dict(measured_seeds=[run["training_seed"] for run in measured],
+            per_seed_gain=gains,mean_gain=mean(gains) if gains and comparable else None,
             strictly_better_seeds=sum(x is not None and x>0 for x in gains), preserves=preserves,
             two_seed_effect_screen=half_screen,
             clears_three_seed_effect_and_preservation=(preserves and mean(gains)>=threshold and sum(x>0 for x in gains)>=2)
-                if full and threshold is not None and comparable else None)
+                if len(measured)==3 and full and threshold is not None and comparable else None)
     return result
 
 

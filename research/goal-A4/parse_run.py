@@ -3,7 +3,7 @@ import argparse
 import json
 import math
 from pathlib import Path
-from statistics import mean
+from statistics import mean, stdev
 
 from run_arm import CONFIRMATION, record
 from score.acoustics import audio, features, wer, words
@@ -141,17 +141,31 @@ def parse(prod, out=None):
 
 
 
-def retained_second_seed(archive):
-    quarter = archive / "sleepy-native48k-PG0101-dhalf-seed11723-exact-resume-FULL26-v6/quarter-0064"
+def retained_unit_seed(archive, seed):
+    quarter_dir = {7: "sleepy-native48k-PG0101-dhalf-example256-v3-from-saved64",
+                   11723: "sleepy-native48k-PG0101-dhalf-seed11723-exact-resume-FULL26-v6"}[seed]
+    quarter = archive / quarter_dir / "quarter-0064"
     gate = read(quarter / "quarter-gate.json")
-    train = read(checked(gate["training"]))
-    plan = read(quarter / "train/service-plan.json")
+    training_file = checked(gate["training"])
+    train = read(training_file)
+    plan = read(training_file.parent / "service-plan.json")
     score = read(checked(gate["score"]))
+    if seed == 7:
+        recovery = archive / "sleepy-native48k-PG0101-dhalf-example256-v2-audio-runtime-recovery-v1/quarter-0064"
+        recovered_gate = read(recovery / "quarter-gate.json")
+        supplement = read(checked(recovered_gate["score"]))
+        fallback = read(checked(supplement["qualified_library_OFF"]))
+        observation, = (r for r in fallback["observations"] if r["id"] == "library-saved-off")
+        assert observation["verdict"] == "pass" and observation["archive"] == supplement["rows"][0]["OFF"]["audio"]
+        assert supplement["RAW"] == gate["RAW"] and supplement["native_firsts"] == score["native_pairs"]
+        assert supplement["mean_intended_pacing_gain"] == score["mean_intended_pacing_gain"]
+        score["matched_cases"] = supplement["rows"]
+        gate = recovered_gate
     pair_list = read(checked(score["native_pairs"]))["pairs"]
     checked(gate["RAW"])
     checked(plan["teacher_cache"])
     assert train["RAW"] == gate["RAW"] == score["RAW8"]
-    assert train["seed"] == 11723 and train["step"] == 64 and train["budget"] == 256
+    assert train.get("seed", plan["options"]["seed"]) == seed and train["step"] == 64 and train["budget"] == 256
     assert gate["weights"] == "raw" and gate["ema_decay"] is None
     assert not score["stopped_cases"] and len(pair_list) == len(score["matched_cases"]) == 2
     rows = {}
@@ -176,7 +190,7 @@ def retained_second_seed(archive):
         assert math.isclose(rows[case]["gain"], entry["gain"], abs_tol=1e-12)
     delta = mean(c["gain"] for c in rows.values())
     assert math.isclose(delta, score["mean_intended_pacing_gain"], abs_tol=1e-12)
-    return dict(training_seed=train["seed"], raw_sha256=gate["RAW"]["sha256"],
+    return dict(training_seed=seed, raw_sha256=gate["RAW"]["sha256"],
                 teacher_cache_sha256=plan["teacher_cache"]["sha256"], completed_steps=64, horizon=256,
                 strength=1, score=delta, cases=rows, archived_score_sha256=gate["score"]["sha256"])
 
@@ -184,7 +198,20 @@ def retained_second_seed(archive):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, type=Path)
-    parser.add_argument("--second-seed", action="store_true", help="retained seed 11723 unit-strength two-case gate")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--second-seed", action="store_true", help="retained seed 11723 unit-strength two-case gate")
+    selection.add_argument("--unit-seeds", action="store_true", help="both frozen unit-strength gates on the same two utterances")
     args = parser.parse_args()
-    result = retained_second_seed(args.archive) if args.second_seed else parse(Path(__file__).resolve().parents[2], args.archive)
+    if args.unit_seeds:
+        pair = [retained_unit_seed(args.archive, i) for i in (7, 11723)]
+        assert pair[0]["teacher_cache_sha256"] == pair[1]["teacher_cache_sha256"]
+        assert pair[0]["cases"].keys() == pair[1]["cases"].keys()
+        for case in pair[0]["cases"]:
+            assert pair[0]["cases"][case]["OFF"] == pair[1]["cases"][case]["OFF"]
+        scores = [r["score"] for r in pair]
+        result = dict(cases=pair, scores=scores, mean=mean(scores), unit_strength_sample_sd=stdev(scores))
+    elif args.second_seed:
+        result = retained_unit_seed(args.archive, 11723)
+    else:
+        result = parse(Path(__file__).resolve().parents[2], args.archive)
     print(json.dumps(result, indent=2, sort_keys=True))

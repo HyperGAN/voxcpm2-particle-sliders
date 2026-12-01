@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import signal
 import sys
+import uuid
 
 
 MODEL = {"config.json": "c6ac8c0ce55b18d4612677931036fe5ce78093e87361c552a173f00a0bb07514",
@@ -24,8 +25,13 @@ def main(out):
     device = torch.device("cuda:0")
     if torch.cuda.device_count() != 1 or os.environ["CUDA_VISIBLE_DEVICES"] != owner["uuid"]:
         raise RuntimeError("CUDA visibility differs from execution owner")
-    expected_uuid = owner["uuid"].lower().removeprefix("gpu-")
-    if str(torch.cuda.get_device_properties(0).uuid).lower().removeprefix("gpu-") != expected_uuid:
+    expected_uuid = uuid.UUID(owner["uuid"].lower().removeprefix("gpu-"))
+    physical_uuid = torch.cuda.get_device_properties(0).uuid
+    if isinstance(physical_uuid, str):
+        actual_uuid = uuid.UUID(physical_uuid.lower().removeprefix("gpu-"))
+    else:
+        actual_uuid = uuid.UUID(bytes=bytes(physical_uuid.bytes))
+    if actual_uuid != expected_uuid:
         raise RuntimeError("physical GPU differs from lease")
 
     def check():

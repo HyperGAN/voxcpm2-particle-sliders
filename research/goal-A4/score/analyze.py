@@ -1,6 +1,5 @@
 """Join frozen ASR firsts, native sidecars, PCM and pinned speaker embeddings."""
 import argparse
-import collections
 import hashlib
 import json
 import math

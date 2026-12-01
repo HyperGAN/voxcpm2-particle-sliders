@@ -9,7 +9,7 @@ from controls import load
 
 
 def main(out):
-    from native_first_io_v1 import json_first, pin
+    from native_first_io_v1 import json_first
 
     plan = json.loads((out / "service-plan.json").read_text())
     replay = load("archive_worker", plan["archive_worker"]["path"])

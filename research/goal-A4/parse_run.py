@@ -23,13 +23,11 @@ def checked(desc):
     return Path(desc["path"])
 
 
-def parse(prod, out=None):
+def retained(prod, archive):
     prod = Path(prod)
     pin = read(prod / PACKAGE)
     current = {"core_commit": pin["commit"], "particlegan": pin["particlegan"]}
-    if out is None:
-        return current
-    archive = Path(out)
+    archive = Path(archive)
     panel = archive / CONFIRMATION
     public = read(prod / PUBLIC)
     expected = public["four_case_confirmation"]
@@ -89,6 +87,57 @@ def parse(prod, out=None):
                 budget=training["budget"], completed=training["step"], hosts=train["options"]["hosts"],
                 rates=candidate["rates"], rank=train["options"]["rank"], patch_profile=profiles, cases=rows, means=values,
                 public_evidence_sha256=record(prod / PUBLIC)["sha256"], verified_result_sha256=record(original)["sha256"])
+
+
+def parse(prod, out=None):
+    """Read native artifact identities from the executing cohort, preserving missing scores."""
+    prod = Path(prod)
+    current = read(prod / PACKAGE)
+    pins = {"core_commit": current["commit"], "particlegan": current["particlegan"]}
+    if out is None:
+        return pins
+    out = Path(out)
+    if (out / CONFIRMATION).is_dir():
+        return retained(prod,out)
+    guard = read(out/"guard-terminal.json")
+    if guard["returncode"] != 0 or guard["resource_failure"] or not guard["reaped"]:
+        raise ValueError("native inner guard did not close successfully")
+    plan = read(out/"service-plan.json")
+    if (out/"controls.json").is_file():
+        raw = read(out/"controls.json")["raw"]
+        checked(raw)
+        firsts = read(out/"controls.json")["outputs"]
+        historical = Path(plan["pythonpath"].split(":")[0])
+        pin = read(historical/"voxcpm2_native95/current_core.json")
+        train = Path(plan["saved_audit"]["path"]).parent
+        training = read(train/"service-plan.json")
+        cache = training["teacher_cache"]
+        checked(cache)
+        clips = []
+        for row in firsts:
+            sidecar = read(checked(row["native"]))
+            checked(row["output"])
+            assert sidecar["original_artifact"] == row["source_RAW"] == raw
+            assert sidecar["native_EOS"] and sidecar["weight_EMA"] is None and sidecar["selection"]=="raw"
+            assert row["seed"] == sidecar["seed"]
+            clips.append(dict(case=row["case_id"],arm=row["arm"],render_seed=row["seed"],
+                              sha256=row["output"]["sha256"], sidecar_sha256=row["native"]["sha256"],
+                              effective_strengths=sidecar.get("effective_patch_strengths"),
+                              native_patches=sidecar["generated_patches"],scalar_strength=sidecar["strength"]))
+        return dict(core_commit=pin["commit"],particlegan=pin["particlegan"],raw_sha256=raw["sha256"],
+                    teacher_cache_sha256=cache["sha256"],training_seeds=[training["options"]["seed"]],
+                    gpus=[guard["physical_GPU"]],clip_sha256=[r["sha256"] for r in clips],clips=clips,
+                    patch_profile={r["case"]+"-"+r["arm"]:r["effective_strengths"] for r in clips},
+                    score={"name":"paired pacing", "per_seed":[],"off":[],"on":[]},
+                    metrics={},observer_required=True)
+    trial = read(out/"result.json")
+    for name in ("full","raw","teacher_cache","initialization"):
+        checked(trial[name])
+    assert trial["completed_steps"] == 1 and trial["selection"] == "raw" and trial["ema_decay"] is None
+    return dict(**pins,raw_sha256=trial["raw"]["sha256"],teacher_cache_sha256=trial["teacher_cache"]["sha256"],
+                training_seeds=[read(out/"config.json")["options"]["seed"]],gpus=[guard["physical_GPU"]],
+                clip_sha256=[],patch_profile=None,score={"name":"resource feasibility","per_seed":[],"off":[],"on":[]},
+                metrics={"completed_updates":trial["completed_steps"],"peak_own_gpu_mib":guard["peak_own_GPU_MiB"]})
 
 
 if __name__ == "__main__":

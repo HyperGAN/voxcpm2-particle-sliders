@@ -36,6 +36,30 @@ def dataset(archive, runs):
     return rows
 
 
+def reuse_speaker_rows(previous, receipt, out, plan):
+    # A previous completed native observation can supply a vector only for the
+    # same audio bytes, exact model and scoring source. Its public receipt
+    # authenticates the private embedding bytes without publishing the vector.
+    terminal = json.loads((previous / "guard-terminal.json").read_text())
+    if terminal != receipt["guard"] or terminal["returncode"] or not terminal["reaped"]:
+        raise ValueError("speaker observer did not finish")
+    if receipt["observer_sources"] != {Path(x["path"]).name: x["sha256"] for x in plan["sources"]}:
+        raise ValueError("embedding sources differ")
+    if receipt["observer_weights_sha256"] != record(Path(plan["model_dir"]) / "pytorch_model.bin")["sha256"]:
+        raise ValueError("embedding model differs")
+    used = {}
+    for digest in {clip["audio"]["sha256"] for clip in plan["clips"]}:
+        expected = receipt["embedding_sha256"].get(digest)
+        if expected is None:
+            continue
+        source = previous / (digest + ".json")
+        if record(source)["sha256"] != expected or json.loads(source.read_text())["audio_sha256"] != digest:
+            raise ValueError("previous vector changed")
+        shutil.copyfile(source, out / source.name)
+        used[digest] = expected
+    return used
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observer", choices=["whisper", "wavlm"])
@@ -44,7 +68,10 @@ def main():
     parser.add_argument("--gpu", type=int, choices=[0, 1], required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--model-dir", type=Path)
+    parser.add_argument("--reuse-speaker", nargs=2, type=Path, metavar=("PREVIOUS_RUN", "PUBLIC_RECEIPT"))
     args = parser.parse_args()
+    if args.reuse_speaker and args.observer != "wavlm":
+        parser.error("--reuse-speaker applies only to WavLM")
     panel = args.archive / CONFIRMATION
     rows = dataset(args.archive, args.run)
     out = args.out.resolve()
@@ -80,6 +107,10 @@ def main():
         # above each shared floor at entry, then keep the native live checks.
         plan["limits"].update(allocator_GiB=2, own_nvml_GiB=4, own_rss_GiB=7,
                               host_entry_GiB=54, gpu_entry_GiB=9)
+        if args.reuse_speaker:
+            previous, receipt = args.reuse_speaker
+            plan["reused_vectors"] = reuse_speaker_rows(previous, json.loads(receipt.read_text()), out, plan)
+            plan["reused_receipt_sha256"] = record(receipt)["sha256"]
         (out/"service-plan.json").write_text(json.dumps(plan, indent=2)+"\n")
         runner = [sys.executable, guard["path"], str(out)]
     lease = Path.home()/".cache/particle-sliders"/f"gpu{args.gpu}.lock"

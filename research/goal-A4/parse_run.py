@@ -140,8 +140,51 @@ def parse(prod, out=None):
                 metrics={"completed_updates":trial["completed_steps"],"peak_own_gpu_mib":guard["peak_own_GPU_MiB"]})
 
 
+
+def retained_second_seed(archive):
+    quarter = archive / "sleepy-native48k-PG0101-dhalf-seed11723-exact-resume-FULL26-v6/quarter-0064"
+    gate = read(quarter / "quarter-gate.json")
+    train = read(checked(gate["training"]))
+    plan = read(quarter / "train/service-plan.json")
+    score = read(checked(gate["score"]))
+    pair_list = read(checked(score["native_pairs"]))["pairs"]
+    checked(gate["RAW"])
+    checked(plan["teacher_cache"])
+    assert train["RAW"] == gate["RAW"] == score["RAW8"]
+    assert train["seed"] == 11723 and train["step"] == 64 and train["budget"] == 256
+    assert gate["weights"] == "raw" and gate["ema_decay"] is None
+    assert not score["stopped_cases"] and len(pair_list) == len(score["matched_cases"]) == 2
+    rows = {}
+    for entry, pair in zip(score["matched_cases"], pair_list):
+        case = entry["case"]
+        assert pair["ON"]["case_id"] == case and pair["ON"]["source_RAW"] == gate["RAW"]
+        assert entry["ON"]["observed_asr_word_count"] == entry["OFF"]["observed_asr_word_count"]
+        rows[case] = {}
+        for arm in ("OFF", "ON"):
+            rated = entry[arm]
+            assert rated["speech_verdict"] == "pass" and pair[arm]["output"] == rated["audio"]
+            side = read(checked(pair[arm]["native"]))
+            assert side["native_EOS"] and side["weight_EMA"] is None and side["selection"] == "raw"
+            assert side["strength"] == (0 if arm == "OFF" else 1)
+            assert side["seed"] == pair["ON"]["seed"]
+            measured = features(audio(checked(rated["audio"])))["pace"]
+            assert math.isclose(measured, rated["intensity"], abs_tol=1e-12)
+            rows[case][arm] = dict(pacing=measured, observed_asr_word_count=rated["observed_asr_word_count"],
+                                   wav_sha256=rated["audio"]["sha256"], sidecar_sha256=pair[arm]["native"]["sha256"],
+                                   render_seed=side["seed"], strength=side["strength"])
+        rows[case]["gain"] = rows[case]["ON"]["pacing"] - rows[case]["OFF"]["pacing"]
+        assert math.isclose(rows[case]["gain"], entry["gain"], abs_tol=1e-12)
+    delta = mean(c["gain"] for c in rows.values())
+    assert math.isclose(delta, score["mean_intended_pacing_gain"], abs_tol=1e-12)
+    return dict(training_seed=train["seed"], raw_sha256=gate["RAW"]["sha256"],
+                teacher_cache_sha256=plan["teacher_cache"]["sha256"], completed_steps=64, horizon=256,
+                strength=1, score=delta, cases=rows, archived_score_sha256=gate["score"]["sha256"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, type=Path)
+    parser.add_argument("--second-seed", action="store_true", help="retained seed 11723 unit-strength two-case gate")
     args = parser.parse_args()
-    print(json.dumps(parse(Path(__file__).resolve().parents[2], args.archive), indent=2, sort_keys=True))
+    result = retained_second_seed(args.archive) if args.second_seed else parse(Path(__file__).resolve().parents[2], args.archive)
+    print(json.dumps(result, indent=2, sort_keys=True))

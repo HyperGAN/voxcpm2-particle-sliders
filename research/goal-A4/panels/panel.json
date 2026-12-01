@@ -1,0 +1,35 @@
+{
+  "development": [
+    "A warm loaf cooled on the shelf beside the kitchen door.",
+    "We turned the narrow key and stepped into the empty hall.",
+    "The blue scarf slipped from the chair during the concert.",
+    "A small bell rang twice before the ferry left the dock.",
+    "I carried a glass of water to the shaded bench.",
+    "Pencil marks showed where the boards needed to be cut.",
+    "Four white sails appeared behind the cliffs at noon.",
+    "She folded the map and placed it gently beside the lamp."
+  ],
+  "held_out": [
+    "Two robins took turns pulling twigs through the wire fence.",
+    "The ticket fell from his pocket as the doors opened.",
+    "At sunset the distant hills cast shadows across the meadow.",
+    "Fresh snow covered the brass numbers by the front steps.",
+    "My sister packed the last orange in a paper sack.",
+    "The tailor pinned a silver button to the new coat.",
+    "We followed the narrow path until the stream turned east.",
+    "A clock chimed softly while the painter washed her brushes."
+  ],
+  "render_seeds_by_panel": {"development": [431, 1431], "held_out": [743, 1743]},
+  "training_seeds": [1, 2, 3],
+  "speakers": {
+    "development": ["4a3954efc564d156125e45f3479f2d0b61db0dcdb25a63cfaad9cc968eac048f", null],
+    "held_out": [null, null]
+  },
+  "missing_ref_policy": "No split is eligible until its two distinct speakers are frozen, with zero speaker overlap across splits.",
+  "baseline": {"steps": 64, "hosts": ["dit"], "rank": 8, "rates": [0.012, 0.009000000000000001, 0.03], "steps_euler": 10, "max_prefix_positions": 256, "ema_decay": null},
+  "second_concept": "Whispered delivery, preserving speaker and words. Screen using reduced normalized periodicity on active speech frames. Confirm by blind listening.",
+  "adopt_effect_margin": "max(0.01, sample_sd_of_three_training_seed_baseline_means)",
+  "speaker_calibration": "Eight OFF same-speaker/two-seed and eight matched different-speaker pairs. Declare the pairing before fitting. Threshold min(0.85, midpoint of group means). Require at least 14 correct.",
+  "listening": "Stage 4 only. Balance intended clip on left/right across 24 shuffled same-seed pairs; require 10 of 12 correct in each position. Keep the answer key private and hide filenames. Ask which delivery is sleepier or more whispered for the concept tested.",
+  "failure_policy": "Stop a candidate on qualified catastrophic failure. Exclude OFF integrity failures from all arms, report the exclusions. Unknown stays unmeasured."
+}

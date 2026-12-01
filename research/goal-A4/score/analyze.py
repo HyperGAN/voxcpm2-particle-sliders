@@ -66,6 +66,12 @@ def compare(rows, ids, vectors, base_arm, arm):
             "wer_delta": test["wer"]-base["wer"] if base["wer"] is not None and test["wer"] is not None else None,
             "speaker_cosine": cosine(vectors[left], vectors[right]) if left in vectors and right in vectors else None,
             "pcm_exact": test["pcm_sha256"]==base["pcm_sha256"], "container_exact": left==right}
+        if base["integrity"] != "pass":
+            # Per-clip observations remain in rows; gated comparisons use a
+            # common OFF eligibility set for every arm and every metric.
+            case_values[case]["wer_delta"] = None
+            case_values[case]["speaker_cosine"] = None
+            case_values[case]["excluded"] = "OFF integrity did not pass"
     return case_values
 
 

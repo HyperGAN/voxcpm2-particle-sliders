@@ -68,6 +68,8 @@ def cohort(render, scored):
                           paired_cases_vs_default=same, gain_vs_default=average([results[c][effect]-baseline[c][effect] for c in same]),
                           same_set_wer_delta=average(wer_changes), mean_wer=average([a for a,_ in wer_pairs if a is not None]),
                           min_cosine=min(cosine,default=None), mean_cosine=average(cosine), same_set_cosine_delta=average(sv_changes),
+                          wer_complete=bool(eligible) and len(wer_changes)==len(eligible),
+                          cosine_complete=bool(eligible) and len(sv_changes)==len(eligible),
                           integrity_misses=failures, newly_missed_default=missed_default, speaker_line_misses=floor_misses,
                           intact_on_default_passes=bool(eligible) and not missed_default, wer_ok=wer_ok, speaker_ok=sv_ok,
                           pcm_exact=sum(results[c]["pcm_exact"] for c in eligible),
@@ -92,7 +94,10 @@ def aggregate(runs):
         measured = [run for run in runs if arm in run["arms"]]
         per_seed = [run["arms"][arm] for run in measured]
         gains = [s["gain_vs_default"] for s in per_seed]
-        preserves = all(s["intact_on_default_passes"] and s["wer_ok"] and s["speaker_ok"] for s in per_seed)
+        wer_change = average([s["same_set_wer_delta"] for s in per_seed]) if per_seed and all(s["wer_complete"] for s in per_seed) else None
+        cosine_change = average([s["same_set_cosine_delta"] for s in per_seed]) if per_seed and all(s["cosine_complete"] for s in per_seed) else None
+        preserves = (all(s["intact_on_default_passes"] and not s["speaker_line_misses"] for s in per_seed)
+                     and wer_change is not None and wer_change<=0.02 and cosine_change is not None and cosine_change>=-0.02)
         comparable = all(x is not None for x in gains)
         half_screen = None
         if threshold is not None:
@@ -102,6 +107,7 @@ def aggregate(runs):
         result["factors"][arm] = dict(measured_seeds=[run["training_seed"] for run in measured],
             per_seed_gain=gains,mean_gain=mean(gains) if gains and comparable else None,
             strictly_better_seeds=sum(x is not None and x>0 for x in gains), preserves=preserves,
+            mean_wer_change_vs_default=wer_change, mean_speaker_change_vs_default=cosine_change,
             two_seed_effect_screen=half_screen,
             clears_three_seed_effect_and_preservation=(preserves and mean(gains)>=threshold and sum(x>0 for x in gains)>=2)
                 if len(measured)==3 and full and threshold is not None and comparable else None)

@@ -26,7 +26,11 @@ def main():
     parser.add_argument("--gpu", type=int, choices=[0, 1], required=True)
     parser.add_argument("--archive", type=Path, required=True, help="original VoxCPM2 experiment root")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--resume-from", action="append", type=Path, default=[],
+                        help="reuse sealed voice-panel rows from a terminated attempt")
     args = parser.parse_args()
+    if args.resume_from and args.arm != "s0-vox-voices":
+        parser.error("--resume-from applies to the voice panel")
     panel = args.archive / CONFIRMATION
     source = panel / "service-plan.json"
     if record(source)["sha256"] != PLAN_SHA:
@@ -52,6 +56,23 @@ def main():
     plan["sources"] = [*plan["sources"], *(record(out / name) for name in names)]
     plan.update(worker=str(out / worker), gpu_uuids={str(args.gpu): plan["gpu_uuids"][str(args.gpu)]},
                 archive_worker=record(panel / "worker.py"), admission_seconds=900)
+    if args.resume_from:
+        plan["reuse"] = []
+        for directory in args.resume_from:
+            previous = directory.resolve()
+            closure = previous / "guard-terminal.json"
+            if not closure.is_file() or not json.loads(closure.read_text())["reaped"]:
+                raise ValueError("only a terminated, reaped attempt can supply rows")
+            if (previous / "panel.json").read_bytes() != (out / "panel.json").read_bytes():
+                raise ValueError("previous voice panel differs")
+            old = json.loads((previous / "service-plan.json").read_text())
+            for key in ("collection", "saved_audit", "native_options", "candidates",
+                        "official_model_source", "EOS_source", "product_commit", "archive_worker"):
+                if old[key] != plan[key]:
+                    raise ValueError("previous source or cohort differs: " + key)
+            if any((previous / name).read_bytes() != (out / name).read_bytes() for name in names):
+                raise ValueError("voice rendering sources differ")
+            plan["reuse"].append(str(previous))
     (out / "service-plan.json").write_text(json.dumps(plan, indent=2) + "\n")
     lease = Path.home() / ".cache/particle-sliders" / f"gpu{args.gpu}.lock"
     lease.parent.mkdir(parents=True, exist_ok=True)

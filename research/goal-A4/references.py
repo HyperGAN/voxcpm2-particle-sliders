@@ -43,8 +43,30 @@ def main(out):
         def render(case, text, seed, voice, profile):
             stem = out / f"{case}-{profile}"
             request = replay.native_request({"text": text}, voice)
+            claim = dict(case=case, profile=profile, request=request, seed=seed, raw=raw)
+            for previous in map(Path, plan.get("reuse", [])):
+                old_stem = previous / stem.name
+                result_file = old_stem.with_suffix(".result.json")
+                if not result_file.exists():
+                    # A committed waveform without a sealed summary needs manual
+                    # reconciliation before a retry can repeat that observation.
+                    if old_stem.with_suffix(".wav").exists():
+                        raise ValueError("unsealed native waveform: " + str(old_stem))
+                    continue
+                if replay.read(old_stem.with_suffix(".claim.json")) != claim:
+                    raise ValueError("previous observation inputs differ")
+                result = replay.read(result_file)
+                replay.durable_receipts(result)
+                side = replay.read(Path(result["native"]["path"]))
+                if (result["source_RAW"] != raw or result["arm"] != profile
+                    or side["request"] != request or side["seed"] != seed or side["case_id"] != case
+                    or side["original_artifact"] != raw or not side["native_EOS"] or side["cap_reached"]
+                    or side["selection"] != "raw" or side["weight_EMA"] is not None):
+                    raise ValueError("previous observation differs from its claim")
+                print(case, profile, "reused", flush=True)
+                return result
             opts = dict(seed=seed, case_id=case, path=stem.with_suffix(".wav"), RAW=raw, contract=source, check=owner.check)
-            json_first(stem.with_suffix(".claim.json"), dict(case=case, profile=profile, request=request, seed=seed, raw=raw))
+            json_first(stem.with_suffix(".claim.json"), claim)
             if profile == "early":
                 strengths = [0.75] * 6 + [0.80] * 6 + [0.70] * 6 + [0.75]
                 result = timed.render_one(session, native, request, strength=0.75, strengths=strengths, **opts)

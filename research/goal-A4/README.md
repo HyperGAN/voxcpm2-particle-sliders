@@ -1,6 +1,6 @@
 # A4 speech replay
 
-A4 uses two separately pinned VoxCPM2 cohorts. The saved Sleepy RAW64 uses core `52102e88` and ParticleGAN 0.10.1. The current training feasibility probe uses the product's core `b1f780de` and ParticleGAN 0.11.1. Each command writes into a new directory and uses the recorded execution owner for model work. `A4_VOX_ARCHIVE` is the original private VoxCPM2 experiment root containing the frozen teacher cache, RAWs, native workers, WAVs and observer receipts.
+A4 uses two separately pinned VoxCPM2 cohorts. The saved Sleepy RAW64 uses core `52102e88` and ParticleGAN 0.10.1. The current 64-update training runs use the product's core `b1f780de` and ParticleGAN 0.11.1. Model jobs use the recorded execution owner and write each new attempt to a separate directory. `A4_VOX_ARCHIVE` is the original private VoxCPM2 experiment root containing the frozen teacher cache, RAWs, native workers, WAVs and observer receipts.
 
 ## Reproduce the historical results
 
@@ -41,7 +41,7 @@ The Whisper execution uses its original, qualified GPU environment and reads the
 
 ## Current training quarters
 
-Seed 1 retains its original current-pin resource-probe cohort name. Continue from its saved FULL1 with the original cache and optimizer state. Each update records a durable claim and FULL checkpoint. Updates 16, 32, 48 and 64 also export RAW. Each lease ends before the next training, rendering or observation job. A qualified failure stops that seed.
+Sleepy seed 1 retains its original current-pin resource-probe cohort name. Continue from its saved FULL1 with the original cache and optimizer state. Each update records a durable claim and FULL checkpoint. Updates 16, 32, 48 and 64 also export RAW. Each lease ends before the next training, rendering or observation job. A qualified failure stops that seed.
 
 ```sh
 python research/goal-A4/train.py --origin "$A4_ORIGIN" --lineage "$A4_LINEAGE" \
@@ -60,5 +60,15 @@ python research/goal-A4/parse_quarter.py --origin "$A4_ORIGIN" --lineage "$A4_LI
 
 At update 64 select `--phase development` on the completed RAW. Pass the resulting native run to both observers and supply the central `native-s0-vox-development-score-s7.json` receipt to `score/analyze.py --calibration-receipt` to use the frozen speaker line. Pass one `--cohort RENDER SCORED_JSON` for each independent training seed to `score/development.py`.
 
+
+## Recalculate the published development results
+
+Set `A4_RECEIPTS` to the central checkout's `docs/research/receipts/A4` directory. This command reads the published per-case results and hashes and runs without the private models or waveforms.
+
+```sh
+python research/goal-A4/score/qualification.py --receipts "$A4_RECEIPTS" --concept sleepy --seeds 1 2
+```
+
+Append seed 3 after its native receipts are available. Use `--concept whispered` for the separately trained delivery treatment. The output gives each seed's matched candidate gain against the shifted baseline, OFF variation, and means on the shared zero/half/full cases. The sample standard deviation and adoption margin require all three baseline seeds.
 
 [Central research card and receipts](https://github.com/HyperGAN/particle-sliders/pull/417)

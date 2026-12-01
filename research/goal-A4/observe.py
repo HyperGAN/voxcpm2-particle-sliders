@@ -16,7 +16,8 @@ def dataset(archive, runs):
     for row in observations:
         row["arm"] = row["profile"]
     for run in runs:
-        if json.loads((run / "guard-terminal.json").read_text())["returncode"] != 0:
+        guard = json.loads((run / "guard-terminal.json").read_text())
+        if guard["returncode"] != 0 or guard["resource_failure"] or not guard["reaped"]:
             raise ValueError("native run did not complete")
         observations.extend(json.loads((run / "controls.json").read_text())["outputs"])
     rows = []
@@ -25,7 +26,9 @@ def dataset(archive, runs):
             raise ValueError("render or sidecar changed")
         case = r["case_id"]
         native = json.loads(Path(r["native"]["path"]).read_text())
-        if not native["native_EOS"] or native["selection"] != "raw" or native["weight_EMA"] is not None:
+        if (not native["native_EOS"] or native["cap_reached"] or native["selection"] != "raw"
+            or native["weight_EMA"] is not None or native["original_artifact"] != r["source_RAW"]
+            or native["samples"] != r["samples"] or native["case_id"] != case or native["seed"] != r["seed"]):
             raise ValueError("unexpected native result")
         rows.append({"id": case+"-"+r["arm"].lower(), "condition": "intact", "expected": None, "case": case,
                      "arm": r["arm"], "seed": native["seed"], "raw_sha256": r["source_RAW"]["sha256"],

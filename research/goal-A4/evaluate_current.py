@@ -4,6 +4,7 @@ import ctypes
 import gc
 import inspect
 import json
+import os
 from pathlib import Path
 import random
 import shutil
@@ -72,6 +73,9 @@ def render(session, native, owner, raw, case, text, voice, seed, arm, out, offic
     AudioOutput(waveform.detach().cpu(),meta).save(path)
     row=dict(case_id=case,arm=arm,source_RAW=raw,seed=seed,output=record(path),native=record(str(path)+".native.json"),
              samples=meta["samples"],generated_patches=len(stops),native_EOS=eos,cap_reached=not eos)
+    for asset in (row["output"], row["native"]):
+        with checked(asset).open("rb") as stream:
+            os.fsync(stream.fileno())
     durable(out,name+".result.json",row)
     del waveform
     gc.collect()
@@ -129,8 +133,8 @@ def worker(out):
                         if row and row["output"]!=previous["output"]:
                             raise ValueError("competing sealed observations")
                         row=previous
-                    elif old.with_name(case+"-"+arm+".wav").exists():
-                        raise ValueError("native output without sealed result requires reconciliation")
+                    elif any(old.with_name(case+"-"+arm+suffix).exists() for suffix in (".claim.json",".wav",".wav.native.json")):
+                        raise ValueError("unfinished native observation requires reconciliation")
                 if row:
                     checked(row["output"])
                     assert row["source_RAW"]==raw and row["arm"]==arm

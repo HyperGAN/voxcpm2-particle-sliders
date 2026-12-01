@@ -155,6 +155,7 @@ def main():
     parser.add_argument("--step",required=True,type=int,choices=QUARTERS)
     parser.add_argument("--phase",choices=("check","development"),required=True)
     parser.add_argument("--reuse",type=Path,action="append",default=[])
+    parser.add_argument("--recover",type=Path,help="reconcile sealed observations from a reaped partial development render")
     parser.add_argument("--factors", nargs="*", choices=("half","constant"),
                         help="third development seed only; include factors that advance the stage-two screen")
     args=parser.parse_args()
@@ -203,6 +204,13 @@ def main():
               raw=raw,cohort=cfg["cohort"],training_seed=cfg["options"]["seed"],phase=args.phase,step=args.step,arms=arms,
               check_controls=check_controls,native_options=prior["native_options"],official_model_source=prior["official_model_source"],**files)
     plan["reuse"]=[]
+    if args.recover:
+        from reconcile_render import reconciled
+        assert args.phase=="development" and not args.reuse
+        packet=reconciled(args.recover.resolve(),plan,home/"evaluate_current.py")
+        durable(out,"reconciled-firsts.json",packet)
+        plan["check_controls"]=record(out/"reconciled-firsts.json")
+        plan["sources"].extend([record(home/"reconcile_render.py"),plan["check_controls"]])
     for earlier in args.reuse:
         old=read(earlier/"service-plan.json")
         closure=read(earlier/"guard-terminal.json")

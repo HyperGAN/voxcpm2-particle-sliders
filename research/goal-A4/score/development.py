@@ -74,10 +74,14 @@ def cohort(render, scored):
                           intact_on_default_passes=bool(eligible) and not missed_default, wer_ok=wer_ok, speaker_ok=sv_ok,
                           pcm_exact=sum(results[c]["pcm_exact"] for c in eligible),
                           pcm_exact_all_cases=sum(results[c]["pcm_exact"] for c in cases))
-    strength = [stats[a]["effect_on_common_cases"] for a in ("zero","half","early") if a in stats]
+    strength_arms = ("zero","half","early")
+    strength_cases = ([case for case in eligible if all(compare["development-"+arm][case][effect] is not None for arm in strength_arms)]
+                      if all(arm in stats for arm in strength_arms) else [])
+    strength = [mean(compare["development-"+arm][case][effect] for case in strength_cases) for arm in strength_arms] if strength_cases else []
     return dict(cohort=name, effect_metric=effect, training_seed=controls["training_seed"], raw_sha256=controls["raw"]["sha256"],
-                off_excluded=sorted(cases-set(eligible)), strength_common_cases=effect_set,
-                shifted_monotone=(strength[0]<=strength[1]<=strength[2]) if effect_set and len(strength)==3 else None, arms=stats)
+                off_excluded=sorted(cases-set(eligible)), all_arm_common_cases=effect_set,
+                strength_common_cases=strength_cases, strength_means=strength,
+                shifted_monotone=(strength[0]<=strength[1]<=strength[2]) if strength_cases else None, arms=stats)
 
 
 def aggregate(runs):

@@ -1,0 +1,59 @@
+{
+  "construction_parity": {
+    "sleepy-dinner": "3d4107643187a62a7636d5843b2db9b9cb7d127124a33664bc6f31396e530f75",
+    "sleepy-park": "c56d11eb816ceb33ab5ec53826e2ed616920b9f42ef87072ae5281573200b5b3",
+    "sleepy-porch": "11ce861436495d144d2cebeeb32b4505b4e203575127144fada7f7db5a7176f3",
+    "sleepy-shop": "85e158376c3534c503e535dba02858a54a19ccebb26225d1291b519070eb75e4"
+  },
+  "emitter_commit": "21ce0588461315c2d06a42c75ec6ee484cfddab8",
+  "notes": "Fixed source files before Stage 2. One bundled reference and three independently designed synthetic sources. The development speaker-verification test, then held-out confirmation, determine whether the rendered speech preserves these identities.",
+  "panel_sha256": "ee76c2fa676a3ef2379777fde8ddf0a3ef7d7544f18d4a03280698391ddbd001",
+  "voices": {
+    "bundled": {
+      "bytes": 1228844,
+      "origin": "upstream reference_speaker.wav",
+      "pcm_sha256": "3a6841ab431b005603e8dda7d98af332f78508cacd8c0bc35a1fb009e0714478",
+      "sha256": "4a3954efc564d156125e45f3479f2d0b61db0dcdb25a63cfaad9cc968eac048f",
+      "split": "development"
+    },
+    "design-a": {
+      "bytes": 798800,
+      "native_EOS": true,
+      "native_sidecar_sha256": "908fce18e6ca49025cb61ab9eb502a82c853083b6d01e5ef142155c5d2f6967d",
+      "origin": "native text-only voice design",
+      "pcm_sha256": "d85847d68f1973b1c0aa5a028d01d488a7549f54323fee0d8a1bdd07b07e3726",
+      "raw_sha256": "2f43ce750c03503a90a01423aa850d9b3c97edd6ca5e8ae515170546d655903e",
+      "sample_rate": 48000,
+      "samples": 199680,
+      "seed": 81041,
+      "sha256": "15bd15587365cb29e3fda46374a43c0f80320e169563fb13e5139925f529d3ee",
+      "split": "development"
+    },
+    "design-b": {
+      "bytes": 860240,
+      "native_EOS": true,
+      "native_sidecar_sha256": "8cc77d5adf625d85a7c47e699d8e8e9764be17676dfbc9145e50d2d56456edc1",
+      "origin": "native text-only voice design",
+      "pcm_sha256": "ac18fd2ac9b5944fe642339448935ed947adb42077258e5697a30472f77a81a5",
+      "raw_sha256": "2f43ce750c03503a90a01423aa850d9b3c97edd6ca5e8ae515170546d655903e",
+      "sample_rate": 48000,
+      "samples": 215040,
+      "seed": 81047,
+      "sha256": "8f937e4198d16494411b2b1b8591851c530fd0bdef8c79286cbdd100d1ed278c",
+      "split": "held_out"
+    },
+    "design-c": {
+      "bytes": 768080,
+      "native_EOS": true,
+      "native_sidecar_sha256": "6e0d94e1ced25ef2f235e8848a6f97d0810e522d47ce82e70097155004284f75",
+      "origin": "native text-only voice design",
+      "pcm_sha256": "f021922e39b678a427ce023e32422b79040311c25e2a444f76b75ae147dc3b01",
+      "raw_sha256": "2f43ce750c03503a90a01423aa850d9b3c97edd6ca5e8ae515170546d655903e",
+      "sample_rate": 48000,
+      "samples": 192000,
+      "seed": 81049,
+      "sha256": "e1b6c7e7dc98b365369aeb4b7a6fefbeb8b07007af80bf160f0026b521737d40",
+      "split": "held_out"
+    }
+  }
+}

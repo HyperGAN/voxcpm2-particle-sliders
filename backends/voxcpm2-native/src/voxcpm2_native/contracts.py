@@ -1,9 +1,9 @@
-"""New explicit ParticleGAN 0.11.1 waveform cohort; historical packets are never migrated."""
+"""New explicit ParticleGAN 0.16.0 waveform cohort; historical packets are never migrated."""
 import hashlib,json,math
 from pathlib import Path
 from math import prod
 
-CORE_REVISION='b1f780decc516808cfd3019d5e5b674457161f86'
+CORE_REVISION='317e0c1c1a234db5d440ab3fad97f50b62e0a04b'
 BACKEND='voxcpm2_native'
 SOURCE_PROFILE='voxcpm2-engine-full-waveform-hndl-v1'
 INITIALIZATION_POLICY='voxcpm2-host-RMS-QR-zero-up-bank-R2-std1-v1'
@@ -27,14 +27,15 @@ def validate_profile(options):
     # Refuse BEFORE filesystem, model, native code or optimizer allocation.
     if options.get('ema_decay')is not None or options.get('ema')is not None:raise ValueError('VoxCPM2 refuses weight EMA')
     if (options.get('source_profile')!=SOURCE_PROFILE or options.get('initialization_policy')!=INITIALIZATION_POLICY
-        or options.get('pg_version')!='0.11.1'or options.get('pg_source_profile')!='release-0.11.1'
-        or options.get('penalty_input_domain')!='continuous'):raise ValueError('explicit new ParticleGAN 0.11.1/full-waveform/continuous profile required')
+        or options.get('pg_version')!='0.16.0'or options.get('pg_source_profile')!='release-0.16.0'
+        or options.get('penalty_input_domain')!='continuous'):raise ValueError('explicit new ParticleGAN 0.16.0/full-waveform/continuous profile required')
     rate_overrides(options)
 def validate_installed_core():
     from importlib import metadata
     lock=json.loads(Path(__file__).with_name('current_core.json').read_text());d=metadata.distribution('particle-sliders-core')
     origin = json.loads(d.read_text('direct_url.json') or '{}')
     if (d.version != lock['version'] or lock['commit'] != CORE_REVISION
+            or metadata.version('particlegan') != lock['particlegan']
             or origin.get('vcs_info', {}).get('commit_id') != CORE_REVISION):
         raise ValueError('exact current core source required')
     for name,sha in lock['checked_api_files'].items():

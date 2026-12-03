@@ -1,8 +1,11 @@
 # VoxCPM2 native waveform backend
 
-This backend uses Particle Sliders core 0.15.2 at `b1f780de` with official
-ParticleGAN 0.11.1. It preserves the native mono48k waveform response, RAW
-exports, scoped initialization and exact FULL continuation. HNDL graphs and
+This backend uses Particle Sliders core 0.16.0 at `317e0c1c1a234db5d440ab3fad97f50b62e0a04b` with official
+ParticleGAN 0.16.0. Fresh training uses the stock Unified v17 recipe.
+It preserves the native mono48k waveform response, RAW exports, scoped
+initialization and exact FULL continuation within a cohort. Replay earlier
+FULL and RAW packets with their [original product source](https://github.com/HyperGAN/voxcpm2-particle-sliders/tree/c117ec870f1b9d4faa06c22b6be6d59483ce977c).
+HNDL graphs and
 builder checks are adapted from the MIT-licensed core source, with HNDL 0.10.0
 and HyperGAN pinned directly.
 
@@ -223,7 +226,7 @@ For the CPU fixtures, install matching CPU PyTorch and torchaudio wheels before
 installing this subproject. For example, from this directory:
 
 ```sh
-python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.1+cpu' 'torchaudio==2.9.1+cpu'
+python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.13.0+cpu' 'torchaudio==2.11.1+cpu'
 python -m pip install '.[test]'
 CUDA_VISIBLE_DEVICES='' python -m pytest -q
 ```

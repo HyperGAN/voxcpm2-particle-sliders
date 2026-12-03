@@ -12,8 +12,9 @@ Every OFF and ON was rated3/4; no successful Sleepy effect, unique optimum,
 default or automatic-use authority is established. Saved firsts and the original
 failed core remain unchanged. No adapter-weight release is verified.
 
-The current backend uses Particle Sliders core 0.15.2 and ParticleGAN 0.11.1
-with pinned HNDL and HyperGAN. Fresh training uses a new waveform cohort.
+The current backend uses Particle Sliders core 0.16.0 and ParticleGAN 0.16.0
+with pinned HNDL and HyperGAN. Fresh waveform training uses the stock Unified
+v17 recipe and keeps `ema_decay=None`.
 The earlier core41f packaging record and measured runtimes retain their
 original identities. CUDA still requires controller-owned admission. Public
 fixed-duration rendering and the earlier native EOS previews use different

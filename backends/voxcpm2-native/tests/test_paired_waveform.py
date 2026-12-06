@@ -68,7 +68,7 @@ def test_native_waveform_update_full_replay_raw_render(tmp_path, monkeypatch, mo
         session.train(stop_after=1)
         full = session.checkpoint()
         expected = session.train()
-        raw = session.export_inference(selection="raw")
+        raw = session.export_inference(tmp_path / "RAW.pt", selection="raw")
         assert raw["origin"]["pg_version"] == "0.16.2"
         assert any(branch.up.weight.count_nonzero() for branch in game.backend.slider.branches)
         audio = game.backend.response(text="one two", frames=3, euler_steps=2, strength=1.0, seed=20)
@@ -91,3 +91,27 @@ def test_native_waveform_update_full_replay_raw_render(tmp_path, monkeypatch, mo
     ) as reopened:
         out = reopened.render(text="one two", frames=3, euler_steps=2, strength=1.0, seed=20)
         assert out.sample_rate == 48000 and torch.equal(out.waveform, audio)
+
+    import soundfile as sf
+    from voxcpm2_merge_cli import main
+
+    options = tmp_path / "model.json"
+    options.write_text(json.dumps({"model_dir": str(folder), "device": "cpu", "revision": "a" * 40}))
+    request = tmp_path / "request.json"
+    request.write_text(json.dumps({"text": "one two", "frames": 3, "euler_steps": 2, "seed": 20}))
+    wav = tmp_path / "paired.wav"
+    main(
+        [
+            "render",
+            "--artifact",
+            str(tmp_path / "RAW.pt"),
+            "--options",
+            str(options),
+            "--request",
+            str(request),
+            "--out",
+            str(wav),
+        ]
+    )
+    rendered, rate = sf.read(wav, dtype="float32")
+    assert rate == 48000 and torch.equal(torch.from_numpy(rendered), audio[0])

@@ -3,7 +3,7 @@ import torch
 
 
 @pytest.fixture
-def model_factory():
+def model_factory(request):
     """Random small official modules. NEVER a pretrained waveform qualification."""
     from voxcpm.model.voxcpm2 import VoxCPM2Model, VoxCPMConfig
     from voxcpm.modules.audiovae import AudioVAEV2, AudioVAEConfigV2
@@ -19,10 +19,12 @@ def model_factory():
               scale_emb=1., dim_model_base=16, scale_depth=1., rope_theta=10000.,
               rope_scaling=dict(type="longrope", long_factor=[1.] * 4, short_factor=[1.] * 4,
                                 original_max_position_embeddings=128))
+    native_grid = getattr(request, "param", None) == "native-waveform-grid"
+    decoder_rates = [8, 6, 5, 2, 2, 2] if native_grid else [3, 2, 2]
     vae_config = AudioVAEConfigV2(encoder_dim=8, encoder_rates=[2, 2], latent_dim=4,
-                                 decoder_dim=32, decoder_rates=[3, 2, 2], depthwise=False,
+                                 decoder_dim=128 if native_grid else 32, decoder_rates=decoder_rates, depthwise=False,
                                  sr_bin_boundaries=None, cond_dim=8)
-    config = VoxCPMConfig(lm_config=lm, patch_size=2, feat_dim=4, residual_lm_num_layers=1,
+    config = VoxCPMConfig(lm_config=lm, patch_size=4 if native_grid else 2, feat_dim=4, residual_lm_num_layers=1,
                          scalar_quantization_latent_dim=8, encoder_config=dict(
                              hidden_dim=16, ffn_dim=32, num_heads=2, num_layers=1),
                          dit_config=dict(hidden_dim=16, ffn_dim=32, num_heads=2, num_layers=1,

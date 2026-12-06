@@ -1,6 +1,10 @@
 # VoxCPM2 Particle Sliders
 
-**Calculated memory:** Native default waveform training: **60 GiB GPU / 18 GiB host** for batch 2,4 frames,10 Euler steps,≤256 prefix positions. Matched fixed-waveform inference: **10 GiB GPU**. [Full memory ledger and limits](MEMORY.md). These are planning estimates, not measured peaks.
+Fresh native fits use the Anima V2 cycle28 generator and per-sample paired-form critic on full mono waveforms. The stock ParticleGAN 0.16.2 game trains all native denoising DiT and base/residual LM Q/K/V/O projections against matched 48 kHz teachers. [Training, RAW and FULL](backends/voxcpm2-native/README.md#fresh-native-training)
+
+## Historical native waveform profile
+
+The earlier HNDL waveform profile has a planning estimate of **60 GiB GPU / 18 GiB host** for batch 2, four frames, ten Euler steps and up to 256 prefix positions. Its matched fixed-waveform inference estimate is **10 GiB GPU**. [Historical memory ledger and limits](MEMORY.md)
 
 The explicit [native waveform backend](backends/voxcpm2-native/README.md)
 now preserves the measured full-waveform implementation, scoped fresh
@@ -12,8 +16,8 @@ Every OFF and ON was rated3/4; no successful Sleepy effect, unique optimum,
 default or automatic-use authority is established. Saved firsts and the original
 failed core remain unchanged. No adapter-weight release is verified.
 
-The current backend uses Particle Sliders core 0.16.0 and ParticleGAN 0.16.0
-with pinned HNDL and HyperGAN. Fresh waveform training uses the stock Unified
+The historical backend uses Particle Sliders core 0.16.0 and ParticleGAN 0.16.0
+with pinned HNDL and HyperGAN. Its waveform training uses the stock Unified
 v17 recipe and keeps `ema_decay=None`.
 The earlier core41f packaging record and measured runtimes retain their
 original identities. CUDA still requires controller-owned admission. Public

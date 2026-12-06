@@ -8,6 +8,9 @@ import sys
 def main(argv=None):
     from voxcpm2_native.cli import main as native
     argv = sys.argv[1:] if argv is None else argv
+    from voxcpm2_paired.cli import route
+    if route(argv):
+        return
     if argv[:1] != ["render"]:
         return native(argv)
 

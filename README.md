@@ -1,5 +1,7 @@
 # VoxCPM2 Particle Sliders
 
+Fresh native fits use the Anima V2 cycle28 generator and per-sample paired-form critic on full mono waveforms. The stock ParticleGAN 0.16.2 game trains all native denoising DiT and base/residual LM Q/K/V/O projections against matched 48 kHz teachers. [Training, RAW and FULL](backends/voxcpm2-native/README.md#fresh-native-training)
+
 **Calculated memory:** Native default waveform training: **60 GiB GPU / 18 GiB host** for batch 2,4 frames,10 Euler steps,≤256 prefix positions. Matched fixed-waveform inference: **10 GiB GPU**. [Full memory ledger and limits](MEMORY.md). These are planning estimates, not measured peaks.
 
 The explicit [native waveform backend](backends/voxcpm2-native/README.md)

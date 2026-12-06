@@ -1,0 +1,57 @@
+{
+  "scope": "One native adversarial update on two real paired reference rows and independent 48 kHz native RAW replay. Held-out effect strength and speech quality were not scored.",
+  "product_implementation": "a1a845ae3b0c77736857a46b9b980922522b9966",
+  "proof_checkout": "91daa84b7ea7bf717d02618cd666b03210384afb",
+  "shared_core": "8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03",
+  "native_model_source": "https://github.com/OpenBMB/VoxCPM/tree/19b6bf7590025418821a86dcb817504e0ad7e5df",
+  "native_checkpoint": "https://huggingface.co/openbmb/VoxCPM2/tree/7936080b41163874f38610f46f438e2c0757f9fd",
+  "device": "CPU",
+  "base_precision": "bfloat16",
+  "batch": 2,
+  "scope_hosts": [
+    "feat_decoder.estimator",
+    "base_lm",
+    "residual_lm"
+  ],
+  "scope_projections": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj"
+  ],
+  "optimizer_horizon": 1024,
+  "sigma": 0.15,
+  "response_scale": 1.0,
+  "critic_condition": "flattened [target, neutral]",
+  "native_response_domain": "continuous_vector",
+  "critic_position_channel_layout": "batch, sample position, one mono channel",
+  "raw_sha256": "f4f67186d190d1f15a02b8de87cd823fc6b2018ac8722d7423d02dd61deea2bc",
+  "full_sha256": "4d163e2b1762397e72db26fead42b03b9b46ef34484a9008154d0653208c1887",
+  "raw_completed_updates": 1,
+  "qualification": "pretrained native waveform one-update software verification",
+  "source": "openbmb/VoxCPM2",
+  "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+  "pg_version": "0.16.2",
+  "preset": "unified_v17",
+  "formulation": "anima-2b-v2",
+  "frames": 1,
+  "euler_steps": 2,
+  "sample_rate": 48000,
+  "response_shape": [
+    1,
+    7680
+  ],
+  "projection_count": 192,
+  "steps": 1,
+  "init_seed": 1,
+  "host_peak_gib": 13.97555160522461,
+  "seconds": 4718.676100001205,
+  "g_loss": 1.5811408758163452,
+  "d_loss": 1.036576509475708,
+  "reloaded_scales": [
+    0,
+    1
+  ],
+  "native_reload_bit_exact": true,
+  "mean_abs_on_off_delta": 0.0030582642648369074
+}

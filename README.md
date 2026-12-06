@@ -2,6 +2,8 @@
 
 Fresh native fits use the Anima V2 cycle28 generator and per-sample paired-form critic on full mono waveforms. The stock ParticleGAN 0.16.2 game trains all native denoising DiT and base/residual LM Q/K/V/O projections against matched 48 kHz teachers. [Training, RAW and FULL](backends/voxcpm2-native/README.md#fresh-native-training)
 
+One stock update on the released VoxCPM2 checkpoint trained all 192 projections on two paired reference rows. Moving strength from 0 to +1 changed the 7,680-sample waveform by 0.00306 mean absolute amplitude. A separate native model load reproduced both waveforms bit for bit from RAW. This CPU check took 78.6 minutes and peaked at 13.98 GiB host memory. Speech quality and held-out effect transfer remain unmeasured. [Pretrained verification](docs/paired-native-waveform-smoke.json)
+
 ## Historical native waveform profile
 
 The earlier HNDL waveform profile has a planning estimate of **60 GiB GPU / 18 GiB host** for batch 2, four frames, ten Euler steps and up to 256 prefix positions. Its matched fixed-waveform inference estimate is **10 GiB GPU**. [Historical memory ledger and limits](MEMORY.md)

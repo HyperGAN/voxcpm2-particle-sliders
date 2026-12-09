@@ -2,7 +2,7 @@
 
 ## Fresh native training
 
-The fresh VoxCPM2 profile trains and renders native mono 48 kHz audio from fixed noise and matched reference prefixes. Every denoising DiT, base LM and residual LM attention Q/K/V/O receives a rank-16 cycle28 branch. All branches share one 256×4 cloud. The source profile is anima-2b-v2; the official ParticleGAN 0.16.2 unified_v17 game supplies the stock real/fake draw, losses, prior and optimizer updates. The width-128 spectrally normalized pair encoder sees one mono channel at every sample, preserving ordered target and neutral waveforms. Sigma is 0.15, response scale is 1, generator LR is 0.00075, critic LR 0.009 and particle LR 0.03. Fresh defaults are 448 updates, batch 2 and seed 1 on a 1024-update optimizer horizon.
+The fresh VoxCPM2 profile trains and renders native mono 48 kHz audio from fixed noise and matched reference prefixes. Every denoising DiT, base LM and residual LM attention Q/K/V/O receives a rank-16 cycle28 branch. All branches share one 256×4 cloud. The `anima-2b-v2` profile uses ParticleGAN 0.17.0 with the `unified_v17` recipe for the stock real/fake draw, losses, prior and optimizer updates. The width-128 spectrally normalized pair encoder sees one mono channel at every sample, preserving ordered target and neutral waveforms. Sigma is 0.15, response scale is 1, generator LR is 0.00075, critic LR 0.009 and particle LR 0.03. Fresh defaults are 448 updates, batch 2 and seed 1 on a 1024-update optimizer horizon.
 
 Use the native commands below with the pinned OpenBMB model directory, a matched manifest, an absolute teacher cache path and the requested device. The config is a SessionConfig JSON with backend `voxcpm2_native`, a new cohort name and those fields under `options`. The training CLI accepts `--stop-after` for a bounded proof.
 
@@ -15,7 +15,10 @@ The trained strength range is unipolar, 0 to +1. The RAW reopens on the frozen m
 
 ## Historical native profiles
 
-This backend uses Particle Sliders core 0.16.0 at `317e0c1c1a234db5d440ab3fad97f50b62e0a04b` with official
+Replay the paired 0.16.2 FULL and RAW packets with the
+[original paired release](https://github.com/HyperGAN/voxcpm2-particle-sliders/tree/953577551a388ed41746fa73215ad4593b2818ac).
+
+The earlier HNDL backend uses Particle Sliders core 0.16.0 at `317e0c1c1a234db5d440ab3fad97f50b62e0a04b` with official
 ParticleGAN 0.16.0. Fresh training uses the stock Unified v17 recipe.
 It preserves the native mono48k waveform response, RAW exports, scoped
 initialization and exact FULL continuation within a cohort. Replay earlier

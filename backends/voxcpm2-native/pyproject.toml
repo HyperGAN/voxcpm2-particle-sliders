@@ -7,10 +7,10 @@ version="0.2.0"
 requires-python=">=3.11,<3.13"
 dependencies=[
  "torch>=2.13,<3",
- "particlegan==0.16.2",
+ "particlegan==0.17.0",
  "torchaudio>=2.11,<3",
  "voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git@19b6bf7590025418821a86dcb817504e0ad7e5df",
- "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03#subdirectory=packages/particle-sliders-core",
+ "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@123a1c9f7d37f85d3098b4735a225f8c3a0e6a26#subdirectory=packages/particle-sliders-core",
  "hndl==0.10.0",
  "hypergan @ git+https://github.com/HyperGAN/HyperGAN.git@5f368a3770cf5bdae0448995c9f76e29af8049f7",
  "safetensors>=0.8,<1","soundfile>=0.12,<1"]

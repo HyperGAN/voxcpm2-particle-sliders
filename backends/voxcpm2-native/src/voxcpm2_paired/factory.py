@@ -191,7 +191,7 @@ class Response(WaveResponse):
 
 def validate(options):
     if version("particlegan") != arch.PG_VERSION:
-        raise ValueError("VoxCPM2 paired training requires ParticleGAN 0.16.2")
+        raise ValueError(f"VoxCPM2 paired training requires ParticleGAN {arch.PG_VERSION}")
     allowed = DEFAULTS.keys() | {
         "model_dir",
         "revision",

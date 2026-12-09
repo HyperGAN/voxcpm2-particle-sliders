@@ -76,7 +76,7 @@ def test_native_waveform_update_full_replay_raw_render(
         full = session.checkpoint()
         expected = session.train()
         raw = session.export_inference(tmp_path / "RAW.pt", selection="raw")
-        assert raw["origin"]["pg_version"] == "0.16.2"
+        assert raw["origin"]["pg_version"] == "0.17.0"
         assert any(branch.up.weight.count_nonzero() for branch in game.backend.slider.branches)
         audio = game.backend.response(
             text="one two", frames=frames, euler_steps=2, strength=1.0, seed=20

@@ -1,8 +1,8 @@
 # VoxCPM2 Particle Sliders
 
-Fresh native fits use the Anima V2 cycle28 generator and per-sample paired-form critic on full mono waveforms. ParticleGAN 0.17.0 with `unified_v17` trains all native denoising DiT and base/residual LM Q/K/V/O projections against matched 48 kHz teachers. [Training, RAW and FULL](backends/voxcpm2-native/README.md#fresh-native-training)
+Fresh native fits use `particle-joint2-r16-v1`, the current leaderboard winner: shared-net rank-16 branches with one shared width-384 mixing net and a 256×4 bank, and the antisymmetric joint2 critic on full mono waveforms. Core 0.17.0 and ParticleGAN 0.17.0 with `unified_v17` train all native denoising DiT and base/residual LM Q/K/V/O projections against matched 48 kHz teachers. [Training, RAW and FULL](backends/voxcpm2-native/README.md#fresh-native-training)
 
-In the preceding 0.16.2 cohort, one stock update on the released VoxCPM2 checkpoint trained all 192 projections on two paired reference rows. Moving strength from 0 to +1 changed the 7,680-sample waveform by 0.00306 mean absolute amplitude. A separate native model load reproduced both waveforms bit for bit from RAW. This CPU check took 78.6 minutes and peaked at 13.98 GiB host memory. Speech quality and held-out effect transfer remain unmeasured. [Pretrained verification](docs/paired-native-waveform-smoke.json)
+Archived cycle28 (`anima-2b-v2`) RAWs and FULL packets still replay through the `voxcpm2_native` backend. In the preceding 0.16.2 cycle28 cohort (it predates the joint2 port), one stock update on the released VoxCPM2 checkpoint trained all 192 projections on two paired reference rows. Moving strength from 0 to +1 changed the 7,680-sample waveform by 0.00306 mean absolute amplitude. A separate native model load reproduced both waveforms bit for bit from RAW. This CPU check took 78.6 minutes and peaked at 13.98 GiB host memory. Speech quality and held-out effect transfer remain unmeasured. [Pretrained verification](docs/paired-native-waveform-smoke.json)
 
 ## Historical native waveform profile
 

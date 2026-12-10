@@ -10,7 +10,7 @@ dependencies=[
  "particlegan==0.17.0",
  "torchaudio>=2.11,<3",
  "voxcpm @ git+https://github.com/OpenBMB/VoxCPM.git@19b6bf7590025418821a86dcb817504e0ad7e5df",
- "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@123a1c9f7d37f85d3098b4735a225f8c3a0e6a26#subdirectory=packages/particle-sliders-core",
+ "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@81cd83fc80f8518b1f8a2ea3ee9d93ac8005af28#subdirectory=packages/particle-sliders-core",
  "hndl==0.10.0",
  "hypergan @ git+https://github.com/HyperGAN/HyperGAN.git@5f368a3770cf5bdae0448995c9f76e29af8049f7",
  "safetensors>=0.8,<1","soundfile>=0.12,<1"]
@@ -23,8 +23,10 @@ voxcpm2-native="voxcpm2_merge_cli:main"
 "voxcpm-2" = "voxcpm2_merge:merge"
 
 [project.entry-points."particle_sliders.response_backends"]
+voxcpm2_native_joint2="voxcpm2_paired.joint2:TRAINING"
 voxcpm2_native="voxcpm2_paired.plugin:TRAINING"
 [project.entry-points."particle_sliders.inference_backends"]
+voxcpm2_native_joint2="voxcpm2_paired.joint2:INFERENCE"
 voxcpm2_native="voxcpm2_paired.plugin:INFERENCE"
 [tool.setuptools]
 py-modules=["voxcpm2_merge_cli"]

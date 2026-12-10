@@ -14,7 +14,6 @@ from pathlib import Path
 
 import torch
 from particle_sliders import joint2 as arch
-from particle_sliders.field_critic import seed_initialization_rng
 from particle_sliders.inference import InferenceBackend, InferenceBinding, native_identity
 from particle_sliders.joint2_attachment import (
     NativeConstruction,
@@ -24,6 +23,7 @@ from particle_sliders.joint2_attachment import (
 )
 from particle_sliders.joint2_game import Joint2Game
 from particle_sliders.lifecycle import Binding, Capabilities, SessionConfig
+from particle_sliders.paired_profiles import seeded
 from particle_sliders.response import ResponseBackend, ResponseCapabilities
 
 from voxcpm2_native import artifacts
@@ -152,8 +152,7 @@ def prepare_training(options, *, construction):
     require_owner(cfg["device"])
     device = torch.device(cfg["device"])
     devices = [device.index] if device.type == "cuda" else []
-    with torch.random.fork_rng(devices=devices):
-        seed_initialization_rng(cfg["seed"], devices)
+    with seeded(cfg["seed"], devices):
         native = load_native(cfg)
         try:
             backend = Response(native)

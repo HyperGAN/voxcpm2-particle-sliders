@@ -6,16 +6,17 @@ from particle_sliders.inference import open_inference
 from particle_sliders.lifecycle import SessionConfig
 
 from voxcpm2_native.waveform import WaveRow, fixed_noise, make_prefix
-from voxcpm2_paired import factory
+from voxcpm2_paired import factory, joint2
 
 
+@pytest.mark.parametrize("profile", [joint2, factory], ids=["joint2", "cycle28"])
 @pytest.mark.parametrize(
     ("model_factory", "frames", "patch", "rates", "samples"),
     [(None, 3, 2, [3, 2, 2], 72), ("native-waveform-grid", 4, 4, [8, 6, 5, 2, 2, 2], 30720)],
     indirect=["model_factory"],
 )
 def test_native_waveform_update_full_replay_raw_render(
-    tmp_path, monkeypatch, model_factory, frames, patch, rates, samples
+    tmp_path, monkeypatch, model_factory, frames, patch, rates, samples, profile
 ):
     folder = tmp_path / "model"
     folder.mkdir()
@@ -31,7 +32,7 @@ def test_native_waveform_update_full_replay_raw_render(
     training = tmp_path / "train.json"
     training.write_text("{}")
     cfg = SessionConfig(
-        factory.BACKEND,
+        profile.BACKEND,
         "native-waveform-test",
         device="cpu",
         model_dir=str(folder),
@@ -46,11 +47,11 @@ def test_native_waveform_update_full_replay_raw_render(
     def load(options):
         with torch.random.fork_rng(devices=[]):
             torch.default_generator.manual_seed(219)
-            return factory.native_for_model(
+            return profile.native_for_model(
                 model_factory(), {"fixture": "random official VoxCPM2"}, options
             )
 
-    monkeypatch.setattr(factory, "load_native", load)
+    monkeypatch.setattr(profile, "load_native", load)
     monkeypatch.setattr(
         factory, "read_manifest", lambda path: {"rows": [{"id": i, "split": "train"} for i in (0, 1)]}
     )
@@ -64,8 +65,10 @@ def test_native_waveform_update_full_replay_raw_render(
         )
 
     monkeypatch.setattr(factory, "native_row", native_row)
-    with factory.TRAINING.open(cfg) as session:
+    with profile.TRAINING.open(cfg) as session:
         game = session.game
+        assert game.signature["formulation"]["formulation"] == (
+            "particle-joint2-r16-v1" if profile is joint2 else "anima-2b-v2")
         assert game.response_shape == (1, samples)
         assert len(game.backend.slider.names) == 12
         assert game.critic.channels == 1
@@ -88,13 +91,13 @@ def test_native_waveform_update_full_replay_raw_render(
     monkeypatch.setattr(
         factory, "native_row", lambda *a, **kw: pytest.fail("teacher repeated during restore")
     )
-    with factory.open_training(cfg, resume=full) as replay:
+    with profile.open_training(cfg, resume=full) as replay:
         assert replay.train() == expected
         for name, value in replay.export_inference(selection="raw")["network"].items():
             assert torch.equal(raw["network"][name], value)
     with open_inference(
         raw,
-        backend=factory.INFERENCE,
+        backend=profile.INFERENCE,
         operation="render",
         output_type="audio",
         options={"model_dir": str(folder), "device": "cpu", "revision": "a" * 40},

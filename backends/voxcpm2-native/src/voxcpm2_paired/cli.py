@@ -7,11 +7,14 @@ from pathlib import Path
 from particle_sliders.inference import open_inference, read_inference
 from particle_sliders.lifecycle import SessionConfig, atomic_json
 
-from . import PROFILE, PROTOCOL
+from . import JOINT2_PROFILE, JOINT2_PROTOCOL, PROFILE, PROTOCOL
 
 
-def train(args):
-    from .factory import DEFAULTS, open_training
+def train(args, profile=JOINT2_PROFILE):
+    if profile == JOINT2_PROFILE:
+        from .joint2 import DEFAULTS, open_training
+    else:
+        from .factory import DEFAULTS, open_training
 
     config = SessionConfig.from_dict(json.loads(args.config.read_text()))
     stop = (
@@ -48,8 +51,10 @@ def route(argv):
         parser.add_argument("--stop-after", type=int)
         args = parser.parse_args(argv[1:])
         options = json.loads(args.config.read_text())["options"]
-        if options.get("source_profile", PROFILE) == PROFILE:
-            train(args)
+        # Fresh fits default to the joint2 winner; archived cycle28 configs keep their factory.
+        profile = options.get("source_profile", JOINT2_PROFILE)
+        if profile in (JOINT2_PROFILE, PROFILE):
+            train(args, profile)
             return True
     elif argv[:1] == ["render"]:
         parser = argparse.ArgumentParser(add_help=False)
@@ -58,7 +63,8 @@ def route(argv):
         if head.artifact is None or head.artifact.suffix == ".safetensors":
             return False
         packet = read_inference(head.artifact)
-        if packet["specification"]["identity"]["protocol"] != PROTOCOL:
+        protocol = packet["specification"]["identity"]["protocol"]
+        if protocol not in (JOINT2_PROTOCOL, PROTOCOL):
             return False
         parser = argparse.ArgumentParser(prog="voxcpm2-native render")
         for option in ("artifact", "out", "request", "options"):
@@ -68,7 +74,10 @@ def route(argv):
             raise FileExistsError(args.out)
         request = json.loads(args.request.read_text())
         native = {k: v for k, v in request.items() if k not in ("strength", "output_type")}
-        from .factory import INFERENCE
+        if protocol == JOINT2_PROTOCOL:
+            from .joint2 import INFERENCE
+        else:
+            from .factory import INFERENCE
 
         with open_inference(
             packet,

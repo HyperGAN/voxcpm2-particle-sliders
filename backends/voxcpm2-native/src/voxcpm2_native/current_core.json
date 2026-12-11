@@ -2,8 +2,8 @@
   "distribution": "particle-sliders-core",
   "version": "0.17.0",
   "repository": "https://github.com/HyperGAN/particle-sliders",
-  "commit": "0f72a7fdb1364dacead7807a03224cee807d760d",
-  "reviewed_source_head": "0f72a7fdb1364dacead7807a03224cee807d760d",
+  "commit": "d19d573645001a4bdffebe933d79911319965d21",
+  "reviewed_source_head": "d19d573645001a4bdffebe933d79911319965d21",
   "particlegan": "0.17.0",
   "source_profile": "voxcpm2-engine-full-waveform-hndl-v1",
   "checked_api_files": {

@@ -3,7 +3,7 @@ import hashlib,json,math
 from pathlib import Path
 from math import prod
 
-CORE_REVISION='0f72a7fdb1364dacead7807a03224cee807d760d'
+CORE_REVISION='d19d573645001a4bdffebe933d79911319965d21'
 BACKEND='voxcpm2_native'
 SOURCE_PROFILE='voxcpm2-engine-full-waveform-hndl-v1'
 INITIALIZATION_POLICY='voxcpm2-host-RMS-QR-zero-up-bank-R2-std1-v1'

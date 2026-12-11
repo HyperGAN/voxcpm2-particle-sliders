@@ -130,10 +130,13 @@ def test_full_native_width_exact_resume_cache_and_common_rates(tmp_path,monkeypa
     def prepare(self,row):calls.append('teacher_pair');return original(self,row)
     monkeypatch.setattr(VoxCPM2WaveBackend,'prepare',prepare)
     with current.open_training(c)as full:
-        from particlegan.recipes import DEFAULT_RECIPE, get_recipe
-        assert DEFAULT_RECIPE == 'unified_v17'
+        # ParticleGAN 0.17.0's own DEFAULT_RECIPE is unified_v19; the shared engine's
+        # default preset is still the stock Unified v17 recipe this cohort trains.
+        from particlegan.recipes import get_recipe
+        from particle_sliders.engine import DEFAULT_PRESET
+        assert DEFAULT_PRESET == 'unified_v17'
         assert full.game.recipe == get_recipe(
-            DEFAULT_RECIPE, batch_size=2, total_steps=3, num_particles=128, z_dim=4,
+            DEFAULT_PRESET, batch_size=2, total_steps=3, num_particles=128, z_dim=4,
             lr=.012, d_lr_mult=.5, prior_lr_mult=.75)
         assert tuple(full.game.response_shape)==(1,192) and full.game.signature['penalty_input_domain']=='continuous'
         assert full.ema.values is None

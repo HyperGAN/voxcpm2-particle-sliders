@@ -18,7 +18,7 @@ The trained strength range is unipolar, 0 to +1. The RAW reopens on the frozen m
 Replay the paired 0.16.2 FULL and RAW packets with the
 [original paired release](https://github.com/HyperGAN/voxcpm2-particle-sliders/tree/953577551a388ed41746fa73215ad4593b2818ac).
 
-The earlier HNDL backend uses Particle Sliders core 0.18.0 at `e61aea24da8bbc427b04c779f0d628afd45303ed` with official
+The earlier HNDL backend uses Particle Sliders core 0.18.0 at `9700a8efb031fb0f52380578ab9a4ec8e9c1393a` with official
 ParticleGAN 0.18.0. Fresh training uses the stock Unified v20 recipe.
 It preserves the native mono48k waveform response, RAW exports, scoped
 initialization and exact FULL continuation within a cohort. Replay earlier

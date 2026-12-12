@@ -38,7 +38,7 @@ def verified_builder():
     if (expected['schema'], expected['profile'], expected['hndl_version'],
             expected['hypergan_commit'], expected['particlegan_version']) != (
             'particle-sliders-hypergan-hndl-profile-v2', PROFILE, '0.10.0',
-            '5f368a3770cf5bdae0448995c9f76e29af8049f7', '0.11.1'):
+            '47bddd1bc639cdd84f25c035a70e336f0608bfa3', '0.18.0'):
         raise ValueError('Fibo HNDL profile manifest contradicts the binding')
     hndl_root = Path(hndl.__file__).parent
     actual = {str(p.relative_to(hndl_root)): _sha(p) for p in hndl_root.rglob('*.py')}
@@ -52,7 +52,7 @@ def verified_builder():
     if any(_sha(hypergan_root / name) != digest for name, digest in expected['hypergan'].items()):
         raise ValueError('Fibo HyperGAN builder closure differs from the reviewed runtime')
     identity = dict(profile=PROFILE, hndl_version='0.10.0',
-        hypergan_commit='5f368a3770cf5bdae0448995c9f76e29af8049f7',
+        hypergan_commit='47bddd1bc639cdd84f25c035a70e336f0608bfa3',
         hypergan_build_provenance_sha256=_sha(provenance),
         runtime_sources_sha256=_sha(ROOT / 'fibo_hndl_010_sources.json'),
         projection_sha256=_sha(ROOT / 'fibo_projection.hndl'),

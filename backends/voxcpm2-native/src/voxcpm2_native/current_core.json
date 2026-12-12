@@ -1,26 +1,27 @@
 {
   "distribution": "particle-sliders-core",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "repository": "https://github.com/HyperGAN/particle-sliders",
-  "commit": "d19d573645001a4bdffebe933d79911319965d21",
-  "reviewed_source_head": "d19d573645001a4bdffebe933d79911319965d21",
-  "particlegan": "0.17.0",
+  "commit": "e61aea24da8bbc427b04c779f0d628afd45303ed",
+  "reviewed_source_head": "e61aea24da8bbc427b04c779f0d628afd45303ed",
+  "particlegan": "0.18.0",
   "source_profile": "voxcpm2-engine-full-waveform-hndl-v1",
   "checked_api_files": {
-    "initialization.py": "a6a4d793cfa7433c95830351740e3a0b2e1bf3d1eae2bc927a39b0a7d859f5c5",
-    "engine.py": "83d92c417028d0eeaf9a5e4d648861429c97e174cdae1208da03ab054d91eac3",
+    "initialization.py": "9d6e47ec05787c2a23f287698257a7e713c8484b3534b371e8837a21bd87dfd7",
+    "engine.py": "35f04aba98aca9bfa2a4fdf2f66b40f778d4b2223cb55b1db6681b58a9320458",
     "audio.py": "9621c7969eb52fd6dd05c4c384477f53830d810e12ca14130b532cce267f2cfd",
     "response.py": "f11252c42d497fda2b03acf38ec949192af2b93f5852f0adb5f015f54a0be03b",
     "lifecycle.py": "c1b77a96733e57b40ab9be085bcd043520193b848034075361a95339f5d00fbd",
     "inference.py": "60ba1364f67a69e2a2b055cc4d27678e2f2159d98f45bf95090d3bcdce923ed6",
     "routed_projection.py": "d71e032c1a578e7fdc0494b3d43b982b3b4afdbc4ba859f21f75e2118c347e04",
-    "reference.py": "76bc660d83b1083b65b6968587d7a63ecef1b552a623a70e45f7625346d6c027",
+    "reference.py": "0c97a61475520cfe7ef52fd7380939b1f875e9e54cdaf774da1d2f914ff9e8e0",
     "adaptive_steering.py": "052d9e41743fd6c4e9d5ac067aa6c6954b032d84d5512f285d6b47c26132788d",
-    "prompt_steering.py": "67ee03066e255fe105735820b0edba53757d943b93239b1279de707d23dbae59"
+    "prompt_steering.py": "67ee03066e255fe105735820b0edba53757d943b93239b1279de707d23dbae59",
+    "_release.py": "db6f43d6417c734500ea4e91ea5e36d1abd3bc9f1767c02474542f214c68595d"
   },
   "checked_product_files": {
-    "fibo_hndl.py": "4d75dc42bb3ca415b5bc36e787b547b8387d1fe7ec4c6383e07017b3c23fc9f0",
-    "fibo_hndl_010_sources.json": "aad632acd7997caea7f7f2571d4514e0d0fa3e202953b454027df3dc1719ff06",
+    "fibo_hndl.py": "4b5e864fcb76b508074086d0d283fe8d16a2aab175045c00fa2363a4e0a42ff9",
+    "fibo_hndl_010_sources.json": "be319c01e9805aaf8f2cd9cf1d6860a4b7118f80f3e6b0ad9330b751bf7e3547",
     "fibo_projection.hndl": "b5efac1cfb0c597e5d6e0839af6077ff36dec916901bfa254be78db9f691c086",
     "fibo_critic.hndl": "31f95ccf2178363d7a027597a00694c571c9d69a170151fcbe36e05326ac4707"
   }

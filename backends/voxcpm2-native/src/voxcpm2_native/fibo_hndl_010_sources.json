@@ -119,7 +119,7 @@
     "network_config.py": "f4ac3f38dae063b68b5b89433aaff1c632d943586e00aee98695dac454233f59",
     "pretrained_providers.py": "5b526ab2acf51d69e5481f0c23512fdbf65ed9d5a9aca46393fe63b4d8f2765d"
   },
-  "hypergan_commit": "47bddd1bc639cdd84f25c035a70e336f0608bfa3",
+  "hypergan_commit": "ea6e227fbe63b26b0129390d2589ea6ab1316ee7",
   "hypergan_ref": "develop",
   "hypergan_repository": "https://github.com/HyperGAN/HyperGAN",
   "particlegan_version": "0.18.0",

@@ -1,6 +1,6 @@
 # VoxCPM2 Particle Sliders
 
-Fresh native fits use `particle-joint2-r16-v1`, the current leaderboard winner: shared-net rank-16 branches with one shared width-384 mixing net and a 256×4 bank, and the antisymmetric joint2 critic on full mono waveforms. Core 0.17.0 and ParticleGAN 0.17.0 with `unified_v17` train all native denoising DiT and base/residual LM Q/K/V/O projections against matched 48 kHz teachers. [Training, RAW and FULL](backends/voxcpm2-native/README.md#fresh-native-training)
+Fresh native fits use `particle-joint2-r16-v1`, the current leaderboard winner: shared-net rank-16 branches with one shared width-384 mixing net and a 256×4 bank, and the antisymmetric joint2 critic on full mono waveforms. Core 0.18.0 and ParticleGAN 0.18.0 with `unified_v20` train all native denoising DiT and base/residual LM Q/K/V/O projections against matched 48 kHz teachers. [Training, RAW and FULL](backends/voxcpm2-native/README.md#fresh-native-training)
 
 Archived cycle28 (`anima-2b-v2`) RAWs still load through the `voxcpm2_native` backend; a FULL binds the source of every module its backend, network and critic reach, so archived FULL packets resume with the product revision that wrote them. In the preceding 0.16.2 cycle28 cohort (it predates the joint2 port), one stock update on the released VoxCPM2 checkpoint trained all 192 projections on two paired reference rows. Moving strength from 0 to +1 changed the 7,680-sample waveform by 0.00306 mean absolute amplitude. A separate native model load reproduced both waveforms bit for bit from RAW. This CPU check took 78.6 minutes and peaked at 13.98 GiB host memory. Speech quality and held-out effect transfer remain unmeasured. [Pretrained verification](docs/paired-native-waveform-smoke.json)
 
@@ -18,9 +18,9 @@ Every OFF and ON was rated3/4; no successful Sleepy effect, unique optimum,
 default or automatic-use authority is established. Saved firsts and the original
 failed core remain unchanged. No adapter-weight release is verified.
 
-The historical backend uses Particle Sliders core 0.16.0 and ParticleGAN 0.16.0
+The historical backend uses Particle Sliders core 0.18.0 and ParticleGAN 0.18.0
 with pinned HNDL and HyperGAN. Its waveform training uses the stock Unified
-v17 recipe and keeps `ema_decay=None`.
+v20 recipe and keeps `ema_decay=None`.
 The earlier core41f packaging record and measured runtimes retain their
 original identities. CUDA still requires controller-owned admission. Public
 fixed-duration rendering and the earlier native EOS previews use different

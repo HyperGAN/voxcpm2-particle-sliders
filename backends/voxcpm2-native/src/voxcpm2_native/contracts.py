@@ -1,9 +1,9 @@
-"""New explicit ParticleGAN 0.17.0 waveform cohort; historical packets are never migrated."""
+"""New explicit ParticleGAN 0.18.0 waveform cohort; historical packets are never migrated."""
 import hashlib,json,math
 from pathlib import Path
 from math import prod
 
-CORE_REVISION='d19d573645001a4bdffebe933d79911319965d21'
+CORE_REVISION='e61aea24da8bbc427b04c779f0d628afd45303ed'
 BACKEND='voxcpm2_native'
 SOURCE_PROFILE='voxcpm2-engine-full-waveform-hndl-v1'
 INITIALIZATION_POLICY='voxcpm2-host-RMS-QR-zero-up-bank-R2-std1-v1'
@@ -27,8 +27,8 @@ def validate_profile(options):
     # Refuse BEFORE filesystem, model, native code or optimizer allocation.
     if options.get('ema_decay')is not None or options.get('ema')is not None:raise ValueError('VoxCPM2 refuses weight EMA')
     if (options.get('source_profile')!=SOURCE_PROFILE or options.get('initialization_policy')!=INITIALIZATION_POLICY
-        or options.get('pg_version')!='0.17.0'or options.get('pg_source_profile')!='release-0.17.0'
-        or options.get('penalty_input_domain')!='continuous'):raise ValueError('explicit new ParticleGAN 0.17.0/full-waveform/continuous profile required')
+        or options.get('pg_version')!='0.18.0'or options.get('pg_source_profile')!='release-0.18.0'
+        or options.get('penalty_input_domain')!='continuous'):raise ValueError('explicit new ParticleGAN 0.18.0/full-waveform/continuous profile required')
     rate_overrides(options)
 def validate_installed_core():
     from importlib import metadata

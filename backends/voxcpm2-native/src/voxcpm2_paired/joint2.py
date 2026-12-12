@@ -2,7 +2,7 @@
 
 Shared-net rank-16 branches on every native DiT and LM Q/K/V/O projection, one
 shared width-384 mixing net and one 256x4 bank, the joint2 comparator critic
-and ``Joint2Game`` (ParticleGAN 0.17.0, ``unified_v17``). The archived cycle28
+and ``Joint2Game`` (ParticleGAN 0.18.0, ``unified_v20``). The archived cycle28
 backend in ``factory`` keeps its RAWs and FULL packets replaying unchanged, so
 this module reuses its frozen teacher cache and session rules rather than
 editing that source.

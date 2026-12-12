@@ -77,7 +77,7 @@ class WaveResponse:
 
 def capabilities(options):
     return ResponseCapabilities('routed_particle_gan','audio','native_mono_waveform','continuous_vector',
-        (1,samples(options)),'0.17.0','release-0.17.0',penalty_input_domain='continuous',base_precisions=('float32','bfloat16'),
+        (1,samples(options)),'0.18.0','release-0.18.0',penalty_input_domain='continuous',base_precisions=('float32','bfloat16'),
         qualification='New full native waveform Source; CPU/pretrained/quality qualification pending')
 
 def validate(options):validate_training(options);validate_installed_core()
@@ -105,7 +105,7 @@ def prepare_training(options,*,construction=None):
             receipt=initialize_owned(native.slider,critic,construction,options)
             current.fresh_initialization=receipt.as_dict()
         game=ConditionalParticleGAN(current,rows,critic,conditions=cond,particles=current.slider.particles,
-            response_domain='continuous_vector',preset='unified_v17',total_steps=options.get('steps',2),batch_size=options.get('batch',2),seed=options.get('seed',7),
+            response_domain='continuous_vector',preset='unified_v20',total_steps=options.get('steps',2),batch_size=options.get('batch',2),seed=options.get('seed',7),
             recipe_overrides=rate_overrides(options),**engine_options(options))
         spec=INFERENCE.specification(current,model_identity=current.model_identity,protocol=PROTOCOL,
             configuration=dict(architecture=architecture(options),source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,
@@ -142,7 +142,7 @@ def prepare_inference(options,spec):
 # Configuration replaces the descriptor with exact native decoder geometry before
 # allocation; the initial positive placeholder never supplies training responses.
 TRAINING=ResponseBackend(BACKEND,ResponseCapabilities('routed_particle_gan','audio','native_mono_waveform','continuous_vector',
-    (1,1),'0.17.0','release-0.17.0',penalty_input_domain='continuous'),prepare_training,validate,
+    (1,1),'0.18.0','release-0.18.0',penalty_input_domain='continuous'),prepare_training,validate,
     configure_capabilities=capabilities,preflight=preflight)
 INFERENCE=InferenceBackend(BACKEND,Capabilities('routed_particle_gan',render=True,render_outputs=('audio',),
     operations=('response','render'),qualification='Actual native AudioVAE waveform Source; qualification pending'),

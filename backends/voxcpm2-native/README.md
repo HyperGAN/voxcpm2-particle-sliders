@@ -2,7 +2,7 @@
 
 ## Fresh native training
 
-The fresh VoxCPM2 profile trains and renders native mono 48 kHz audio from fixed noise and matched reference prefixes. Every denoising DiT, base LM and residual LM attention Q/K/V/O receives a rank-16 shared-net branch with its own router. All branches share one 256×4 cloud and one width-384 mixing net. The `particle-joint2-r16-v1` profile (the current leaderboard winner) uses core 0.18.0 and ParticleGAN 0.18.0 with the `unified_v20` recipe for the stock real/fake draw, losses, prior and optimizer updates. The width-128 spectrally normalized joint encoder sees the [candidate, target, neutral] mono sample at every position and scores `0.5 * (J(c, t, n) - J(t, c, n))`, mean-pooled, so the target itself scores exactly zero. Sigma is 0.15, response scale is 1, generator LR is 0.00075, critic LR 0.009 and particle LR 0.03. Fresh defaults are 448 updates, batch 2 and seed 1 on a 1024-update optimizer horizon.
+The fresh VoxCPM2 profile trains and renders native mono 48 kHz audio from fixed noise and matched reference prefixes. Every denoising DiT, base LM and residual LM attention Q/K/V/O receives a rank-16 shared-net branch with its own router. All branches share one 256×4 cloud and one width-384 mixing net. The `particle-joint2-r16-v1` profile (the current leaderboard winner) uses core 0.18.1 and ParticleGAN 0.18.1 with the `unified_v20` recipe for the stock real/fake draw, losses, prior and optimizer updates. The width-128 spectrally normalized joint encoder sees the [candidate, target, neutral] mono sample at every position and scores `0.5 * (J(c, t, n) - J(t, c, n))`, mean-pooled, so the target itself scores exactly zero. Sigma is 0.15, response scale is 1, generator LR is 0.00075, critic LR 0.009 and particle LR 0.03. Fresh defaults are 448 updates, batch 2 and seed 1 on a 1024-update optimizer horizon.
 
 Use the native commands below with the pinned OpenBMB model directory, a matched manifest, an absolute teacher cache path and the requested device. The config is a SessionConfig JSON with backend `voxcpm2_native_joint2`, a new cohort name and those fields under `options`. A config whose `source_profile` is `anima-2b-v2` (backend `voxcpm2_native`) resumes an archived cycle28 FULL on the product revision that wrote it, and `render` dispatches cycle28 and joint2 RAWs by their recorded protocol. The training CLI accepts `--stop-after` for a bounded proof.
 
@@ -18,8 +18,8 @@ The trained strength range is unipolar, 0 to +1. The RAW reopens on the frozen m
 Replay the paired 0.16.2 FULL and RAW packets with the
 [original paired release](https://github.com/HyperGAN/voxcpm2-particle-sliders/tree/953577551a388ed41746fa73215ad4593b2818ac).
 
-The earlier HNDL backend uses Particle Sliders core 0.18.0 at `9700a8efb031fb0f52380578ab9a4ec8e9c1393a` with official
-ParticleGAN 0.18.0. Fresh training uses the stock Unified v20 recipe.
+The earlier HNDL backend uses Particle Sliders core 0.18.1 at `9e3a89867cf98109c0cc8e8ef7800449697bfdd9` with official
+ParticleGAN 0.18.1. Fresh training uses the stock Unified v20 recipe.
 It preserves the native mono48k waveform response, RAW exports, scoped
 initialization and exact FULL continuation within a cohort. Replay earlier
 FULL and RAW packets with their [original product source](https://github.com/HyperGAN/voxcpm2-particle-sliders/tree/c117ec870f1b9d4faa06c22b6be6d59483ce977c).

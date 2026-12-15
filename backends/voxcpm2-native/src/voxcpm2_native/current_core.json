@@ -1,14 +1,14 @@
 {
   "distribution": "particle-sliders-core",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "repository": "https://github.com/HyperGAN/particle-sliders",
-  "commit": "9700a8efb031fb0f52380578ab9a4ec8e9c1393a",
-  "reviewed_source_head": "9700a8efb031fb0f52380578ab9a4ec8e9c1393a",
-  "particlegan": "0.18.0",
+  "commit": "9e3a89867cf98109c0cc8e8ef7800449697bfdd9",
+  "reviewed_source_head": "9e3a89867cf98109c0cc8e8ef7800449697bfdd9",
+  "particlegan": "0.18.1",
   "source_profile": "voxcpm2-engine-full-waveform-hndl-v1",
   "checked_api_files": {
-    "initialization.py": "9d6e47ec05787c2a23f287698257a7e713c8484b3534b371e8837a21bd87dfd7",
-    "engine.py": "35f04aba98aca9bfa2a4fdf2f66b40f778d4b2223cb55b1db6681b58a9320458",
+    "initialization.py": "7526f1a89699f1a9a02d7dbc9861a0ce710f4862d2f61ce25fd5f96181d1f092",
+    "engine.py": "4548c7a6ee292a8a3a73589949dba9f250953da3dc4f84d09a22945d3fc1a37c",
     "audio.py": "9621c7969eb52fd6dd05c4c384477f53830d810e12ca14130b532cce267f2cfd",
     "response.py": "f11252c42d497fda2b03acf38ec949192af2b93f5852f0adb5f015f54a0be03b",
     "lifecycle.py": "c1b77a96733e57b40ab9be085bcd043520193b848034075361a95339f5d00fbd",
@@ -17,11 +17,11 @@
     "reference.py": "0c97a61475520cfe7ef52fd7380939b1f875e9e54cdaf774da1d2f914ff9e8e0",
     "adaptive_steering.py": "052d9e41743fd6c4e9d5ac067aa6c6954b032d84d5512f285d6b47c26132788d",
     "prompt_steering.py": "67ee03066e255fe105735820b0edba53757d943b93239b1279de707d23dbae59",
-    "_release.py": "db6f43d6417c734500ea4e91ea5e36d1abd3bc9f1767c02474542f214c68595d"
+    "_release.py": "2cc14538e5e4c67b4fa1c8701347f4dff3ecbb71c0f86428fbbe479558afa481"
   },
   "checked_product_files": {
-    "fibo_hndl.py": "f3e64d634b6a2aba8cc503ae667e66164d02d931e389598c6d191bf0fd2bef26",
-    "fibo_hndl_010_sources.json": "85ac4369d8758cdb015a1b6828221304e72d73a50f2f89e367d24605fc262f48",
+    "fibo_hndl.py": "20c95f698bc7dd3115890023b069b6897685809c6d811e1c7b982885cfbd2435",
+    "fibo_hndl_010_sources.json": "50382ef7ff691111ad13eec4e6e3ef8bc5a849ecad2a286c801bf668ee340ef6",
     "fibo_projection.hndl": "b5efac1cfb0c597e5d6e0839af6077ff36dec916901bfa254be78db9f691c086",
     "fibo_critic.hndl": "31f95ccf2178363d7a027597a00694c571c9d69a170151fcbe36e05326ac4707"
   }

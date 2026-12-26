@@ -10,6 +10,50 @@ from particle_sliders.lifecycle import SessionConfig, atomic_json
 from . import JOINT2_PROFILE, JOINT2_PROTOCOL, PROFILE, PROTOCOL
 
 
+def export_policy(resume):
+    from particle_sliders.export_v2 import EXPORT_V2
+    from voxcpm2_native.artifacts import sha256
+
+    if resume is None:
+        return EXPORT_V2
+    marker = resume.with_name("run.json")
+    if resume.name != "FULL.pt" or not marker.is_file():
+        return None
+    saved = json.loads(marker.read_text())
+    if "export_policy" not in saved:
+        return None
+    if saved["export_policy"] != EXPORT_V2 or saved.get("training_sha256") != sha256(resume):
+        raise ValueError("VoxCPM2 export policy or FULL checksum differs from its receipt")
+    return EXPORT_V2
+
+
+def deliver(session, output, policy):
+    from voxcpm2_native.artifacts import sha256
+
+    full = output / "FULL.pt"
+    raw = output / "RAW.pt"
+    session.checkpoint(full)
+    delivery = {}
+    if policy:
+        delivery.update(export_policy=policy, training_sha256=sha256(full))
+    # The product's fit budget can be shorter than its fixed optimizer horizon.
+    if policy and session.game.completed_steps == session.config.options["steps"]:
+        from particle_sliders.export_v2 import export_weights, verify_receipt, write_receipt
+
+        def group(_, prepared):
+            return tuple(prepared.row.neutral.tokens.flatten().tolist())
+
+        # The game exposes flattened parameters. The native slider owns the live branches.
+        with export_weights(session.game, adapter=session.game.backend.slider, policy=policy,
+                            groups=group, observation=session.binding.observation) as proof:
+            session.export_inference(raw, selection="raw")
+        write_receipt(raw, dict(proof, training_sha256=delivery["training_sha256"]))
+        delivery["export_v2"] = verify_receipt(raw)
+    else:
+        session.export_inference(raw, selection="raw")
+    return delivery
+
+
 def train(args, profile=JOINT2_PROFILE):
     if profile == JOINT2_PROFILE:
         from .joint2 import DEFAULTS, open_training
@@ -26,11 +70,11 @@ def train(args, profile=JOINT2_PROFILE):
         or not 1 <= stop <= config.options.get("steps", DEFAULTS["steps"])
     ):
         raise ValueError("Expected a fresh output directory and stop within the requested budget")
+    policy = export_policy(args.resume) if profile == JOINT2_PROFILE else None
     with open_training(config, resume=args.resume) as session:
         args.out.mkdir(parents=True, exist_ok=False)
         session.train(stop_after=stop)
-        session.checkpoint(args.out / "FULL.pt")
-        session.export_inference(args.out / "RAW.pt", selection="raw")
+        delivery = deliver(session, args.out, policy)
         atomic_json(
             args.out / "run.json",
             {
@@ -38,6 +82,7 @@ def train(args, profile=JOINT2_PROFILE):
                 "completed_steps": session.game.completed_steps,
                 "selection": "raw",
                 "weight_EMA": None,
+                **delivery,
             },
         )
 

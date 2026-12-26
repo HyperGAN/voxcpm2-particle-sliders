@@ -2,6 +2,9 @@
 
 ## Fresh native training
 
+Use PyTorch 2.13 through 2.15. The pinned VoxCPM AudioVAE modules use
+`torch.jit.script` at import time, which PyTorch 2.16 removed.
+
 The fresh VoxCPM2 profile trains and renders native mono 48 kHz audio from fixed noise and matched reference prefixes. Every denoising DiT, base LM and residual LM attention Q/K/V/O receives a rank-16 shared-net branch with its own router. All branches share one 256×4 cloud and one width-384 mixing net. The `particle-joint2-r16-v1` profile (the current leaderboard winner) uses core 0.18.1 and ParticleGAN 0.18.1 with the `unified_v20` recipe for the stock real/fake draw, losses, prior and optimizer updates. The width-128 spectrally normalized joint encoder sees the [candidate, target, neutral] mono sample at every position and scores `0.5 * (J(c, t, n) - J(t, c, n))`, mean-pooled, so the target itself scores exactly zero. Sigma is 0.15, response scale is 1, generator LR is 0.00075, critic LR 0.009 and particle LR 0.03. Fresh defaults are 448 updates, batch 2 and seed 1 on a 1024-update optimizer horizon.
 
 Use the native commands below with the pinned OpenBMB model directory, a matched manifest, an absolute teacher cache path and the requested device. The config is a SessionConfig JSON with backend `voxcpm2_native_joint2`, a new cohort name and those fields under `options`. A config whose `source_profile` is `anima-2b-v2` (backend `voxcpm2_native`) resumes an archived cycle28 FULL on the product revision that wrote it, and `render` dispatches cycle28 and joint2 RAWs by their recorded protocol. The training CLI accepts `--stop-after` for a bounded proof.
@@ -11,9 +14,21 @@ voxcpm2-native train --config paired-config.json --out paired-fit
 voxcpm2-native render --artifact paired-fit/RAW.pt --options local-model.json --request utterance.json --out paired.wav
 ```
 
+At the requested final update, Export v2 tests an up-projection correction
+using only the frozen training pairs. `RAW.pt.export-v2.json` records the
+exact file digest and whether the fit accepted a correction or retained
+the original weights (`identity`). Keep `run.json` beside `FULL.pt` when
+resuming a partial fit. Partial RAW files and all FULL checkpoints retain
+their training weights.
+
 The trained strength range is unipolar, 0 to +1. The RAW reopens on the frozen model without teacher capture. FULL replay requires the identical model, configuration and frozen teacher cache. Historical HNDL FULL and native RAW archives retain their original source-bound environment; legacy render dispatch and single-file union rendering remain available there.
 
 ## Historical native profiles
+
+For FULL or RAW files bound to the pre-Export-v2 core at `9e3a8986`,
+use the [matching product source and dependency pins](https://github.com/HyperGAN/voxcpm2-particle-sliders/tree/8c84862db8a8f3a60ca6ccf93f23038794b0924f/backends/voxcpm2-native)
+with the original Torch version. The current package checks the exact
+Export v2 core revision and its reviewed API files.
 
 Replay the paired 0.16.2 FULL and RAW packets with the
 [original paired release](https://github.com/HyperGAN/voxcpm2-particle-sliders/tree/953577551a388ed41746fa73215ad4593b2818ac).

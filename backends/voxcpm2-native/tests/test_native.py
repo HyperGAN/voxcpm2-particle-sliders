@@ -15,6 +15,43 @@ from voxcpm2_native.contracts import BACKEND,SOURCE_PROFILE,INITIALIZATION_POLIC
 from voxcpm2_native.adapter import ParticleAdapter
 from voxcpm2_native.waveform import VoxCPM2WaveBackend,WaveRow,make_prefix,fixed_noise
 
+def test_native_runtime_pins_match_the_reviewed_core_and_audiovae():
+    import tomllib
+    from packaging.requirements import Requirement
+    from voxcpm2_native import contracts
+
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    dependencies = {r.name: r for r in map(Requirement, project["project"]["dependencies"])}
+    torch_versions = dependencies["torch"].specifier
+    assert "2.13.0+cpu" in torch_versions and "2.15.0+cpu" in torch_versions
+    assert "2.16.0+cpu" not in torch_versions
+    lock = json.loads(Path(contracts.__file__).with_name("current_core.json").read_text())
+    assert lock["commit"] == lock["reviewed_source_head"] == contracts.CORE_REVISION
+    assert dependencies["particle-sliders-core"].url == (
+        f"git+{lock['repository']}.git@{contracts.CORE_REVISION}#subdirectory=packages/particle-sliders-core"
+    )
+    contracts.validate_installed_core()
+
+
+def test_previous_git_revision_is_refused_even_with_identical_core_api_files(monkeypatch):
+    from importlib import metadata
+    from types import SimpleNamespace
+    from voxcpm2_native.contracts import validate_installed_core
+
+    distribution = metadata.distribution
+    current = distribution("particle-sliders-core")
+    origin = json.loads(current.read_text("direct_url.json"))
+    origin["vcs_info"]["commit_id"] = "9e3a89867cf98109c0cc8e8ef7800449697bfdd9"
+    previous = SimpleNamespace(
+        version=current.version, locate_file=current.locate_file,
+        read_text=lambda name: json.dumps(origin) if name == "direct_url.json" else current.read_text(name),
+    )
+    monkeypatch.setattr(metadata, "distribution", lambda name:
+                        previous if name == "particle-sliders-core" else distribution(name))
+    with pytest.raises(ValueError, match="exact current core source"):
+        validate_installed_core()
+
+
 def config(tmp_path):
     (tmp_path/'model').mkdir();(tmp_path/'model/config.json').write_text(json.dumps(dict(architecture='voxcpm2',patch_size=2,audio_vae_config=dict(decoder_rates=[3,2,2]))))
     (tmp_path/'rows.json').write_text('matched tiny native manifest')

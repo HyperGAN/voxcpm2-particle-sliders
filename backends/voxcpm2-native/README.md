@@ -11,6 +11,13 @@ voxcpm2-native train --config paired-config.json --out paired-fit
 voxcpm2-native render --artifact paired-fit/RAW.pt --options local-model.json --request utterance.json --out paired.wav
 ```
 
+At the requested final update, Export v2 tests an up-projection correction
+using only the frozen training pairs. `RAW.pt.export-v2.json` records the
+exact file digest and whether the fit accepted a correction or retained
+the original weights (`identity`). Keep `run.json` beside `FULL.pt` when
+resuming a partial fit. Partial RAW files and all FULL checkpoints retain
+their training weights.
+
 The trained strength range is unipolar, 0 to +1. The RAW reopens on the frozen model without teacher capture. FULL replay requires the identical model, configuration and frozen teacher cache. Historical HNDL FULL and native RAW archives retain their original source-bound environment; legacy render dispatch and single-file union rendering remain available there.
 
 ## Historical native profiles

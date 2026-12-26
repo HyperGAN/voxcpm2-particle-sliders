@@ -15,13 +15,50 @@ from voxcpm2_native.contracts import BACKEND,SOURCE_PROFILE,INITIALIZATION_POLIC
 from voxcpm2_native.adapter import ParticleAdapter
 from voxcpm2_native.waveform import VoxCPM2WaveBackend,WaveRow,make_prefix,fixed_noise
 
+def test_native_runtime_pins_match_the_reviewed_core_and_audiovae():
+    import tomllib
+    from packaging.requirements import Requirement
+    from voxcpm2_native import contracts
+
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    dependencies = {r.name: r for r in map(Requirement, project["project"]["dependencies"])}
+    torch_versions = dependencies["torch"].specifier
+    assert "2.13.0+cpu" in torch_versions and "2.15.0+cpu" in torch_versions
+    assert "2.16.0+cpu" not in torch_versions
+    lock = json.loads(Path(contracts.__file__).with_name("current_core.json").read_text())
+    assert lock["commit"] == lock["reviewed_source_head"] == contracts.CORE_REVISION
+    assert dependencies["particle-sliders-core"].url == (
+        f"git+{lock['repository']}.git@{contracts.CORE_REVISION}#subdirectory=packages/particle-sliders-core"
+    )
+    contracts.validate_installed_core()
+
+
+def test_previous_git_revision_is_refused_even_with_identical_core_api_files(monkeypatch):
+    from importlib import metadata
+    from types import SimpleNamespace
+    from voxcpm2_native.contracts import validate_installed_core
+
+    distribution = metadata.distribution
+    current = distribution("particle-sliders-core")
+    origin = json.loads(current.read_text("direct_url.json"))
+    origin["vcs_info"]["commit_id"] = "9e3a89867cf98109c0cc8e8ef7800449697bfdd9"
+    previous = SimpleNamespace(
+        version=current.version, locate_file=current.locate_file,
+        read_text=lambda name: json.dumps(origin) if name == "direct_url.json" else current.read_text(name),
+    )
+    monkeypatch.setattr(metadata, "distribution", lambda name:
+                        previous if name == "particle-sliders-core" else distribution(name))
+    with pytest.raises(ValueError, match="exact current core source"):
+        validate_installed_core()
+
+
 def config(tmp_path):
     (tmp_path/'model').mkdir();(tmp_path/'model/config.json').write_text(json.dumps(dict(architecture='voxcpm2',patch_size=2,audio_vae_config=dict(decoder_rates=[3,2,2]))))
     (tmp_path/'rows.json').write_text('matched tiny native manifest')
     return SessionConfig(BACKEND,'new-Vox095-tiny-native-integration',model_dir=str(tmp_path/'model'),revision='a'*40,
         training_file=str(tmp_path/'rows.json'),teacher_cache=str(tmp_path/'native-teachers.pt'),device='cpu',frames=8,euler_steps=3,
         steps=3,batch=2,seed=7,ema_decay=None,lr=.012,d_lr_mult=.5,prior_lr_mult=.75,
-        source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,pg_version='0.17.0',pg_source_profile='release-0.17.0',penalty_input_domain='continuous')
+        source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,pg_version='0.18.1',pg_source_profile='release-0.18.1',penalty_input_domain='continuous')
 
 def install_tiny(monkeypatch,model_factory):
     def load(options):
@@ -130,11 +167,11 @@ def test_full_native_width_exact_resume_cache_and_common_rates(tmp_path,monkeypa
     def prepare(self,row):calls.append('teacher_pair');return original(self,row)
     monkeypatch.setattr(VoxCPM2WaveBackend,'prepare',prepare)
     with current.open_training(c)as full:
-        # ParticleGAN 0.17.0's own DEFAULT_RECIPE is unified_v19; the shared engine's
-        # default preset is still the stock Unified v17 recipe this cohort trains.
+        # ParticleGAN 0.18.1's own DEFAULT_RECIPE is unified_v19; the shared engine's
+        # default preset is still the stock Unified v20 recipe this cohort trains.
         from particlegan.recipes import get_recipe
         from particle_sliders.engine import DEFAULT_PRESET
-        assert DEFAULT_PRESET == 'unified_v17'
+        assert DEFAULT_PRESET == 'unified_v20'
         assert full.game.recipe == get_recipe(
             DEFAULT_PRESET, batch_size=2, total_steps=3, num_particles=128, z_dim=4,
             lr=.012, d_lr_mult=.5, prior_lr_mult=.75)

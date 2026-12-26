@@ -2,8 +2,9 @@ import json
 
 import pytest
 import torch
-from particle_sliders.inference import open_inference
-from particle_sliders.lifecycle import SessionConfig
+from particle_sliders.export_v2 import EXPORT_V2, verify_receipt
+from particle_sliders.inference import open_inference, read_inference
+from particle_sliders.lifecycle import SessionConfig, read_packet
 
 from voxcpm2_native.waveform import WaveRow, fixed_noise, make_prefix
 from voxcpm2_paired import factory, joint2
@@ -79,7 +80,7 @@ def test_native_waveform_update_full_replay_raw_render(
         full = session.checkpoint()
         expected = session.train()
         raw = session.export_inference(tmp_path / "RAW.pt", selection="raw")
-        assert raw["origin"]["pg_version"] == "0.17.0"
+        assert raw["origin"]["pg_version"] == "0.18.1"
         assert any(branch.up.weight.count_nonzero() for branch in game.backend.slider.branches)
         audio = game.backend.response(
             text="one two", frames=frames, euler_steps=2, strength=1.0, seed=20
@@ -95,6 +96,8 @@ def test_native_waveform_update_full_replay_raw_render(
         assert replay.train() == expected
         for name, value in replay.export_inference(selection="raw")["network"].items():
             assert torch.equal(raw["network"][name], value)
+    if profile is joint2 and samples == 72:
+        check_cli_delivery(tmp_path, cfg, raw["network"])
     with open_inference(
         raw,
         backend=profile.INFERENCE,
@@ -131,3 +134,32 @@ def test_native_waveform_update_full_replay_raw_render(
     )
     rendered, rate = sf.read(wav, dtype="float32")
     assert rate == 48000 and torch.equal(torch.from_numpy(rendered), audio[0])
+
+
+def check_cli_delivery(tmp_path, cfg, expected):
+    """The native two-step product budget is shorter than its 1024-step optimizer horizon."""
+    from voxcpm2_paired.cli import route
+
+    config = tmp_path / "settings.json"
+    config.write_text(json.dumps(cfg.as_dict()))
+    first, final = tmp_path / "first", tmp_path / "final"
+    command = ["train", "--config", str(config), "--out"]
+    assert route(command + [str(first), "--stop-after", "1"])
+    marker = first / "run.json"
+    receipt = json.loads(marker.read_text())
+    assert receipt["export_policy"] == EXPORT_V2 and "export_v2" not in receipt
+    assert not (first / "RAW.pt.export-v2.json").exists()
+    resume = ["--resume", str(first / "FULL.pt")]
+    assert route(command + [str(final), *resume])
+    completed = json.loads((final / "run.json").read_text())
+    proof = verify_receipt(final / "RAW.pt")
+    assert proof == completed["export_v2"] and proof["training_sha256"] == completed["training_sha256"]
+    assert proof["report"]["num_sites"] == 12
+    assert proof["report"]["num_examples"] == 2 and proof["report"]["num_groups"] == 1
+    full = read_packet(final / "FULL.pt")["payload"]["game"]["network"]
+    assert all(torch.equal(expected[k], value) for k, value in full.items())
+    deployed = read_inference(final / "RAW.pt")["network"]
+    assert any(not torch.equal(full[k], value) for k, value in deployed.items())
+    marker.write_text(json.dumps(dict(receipt, training_sha256="0" * 64)))
+    with pytest.raises(ValueError, match="checksum"):
+        route(command + [str(tmp_path / "tampered"), *resume])
